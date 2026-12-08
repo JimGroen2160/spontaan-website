@@ -17,10 +17,10 @@
     "sanity"
   ],
   "dependencies": {
-    "@sanity/vision": "^6.3.0",
-    "react": "19.2.8",
-    "react-dom": "19.2.8",
-    "sanity": "^6.3.0",
+    "@sanity/vision": "6.28.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sanity": "6.28.0",
     "styled-components": "^6.1.18"
   },
   "devDependencies": {
@@ -46,6 +46,12 @@
     },
     "@typescript-eslint/typescript-estree": {
       "minimatch": "^11.0.1"
+    },
+    "skills": {
+      "tar": "8.1.5"
+    },
+    "@module-federation/dts-plugin": {
+      "ws": "8.23.1"
     }
   }
 }
