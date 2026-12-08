@@ -148,3 +148,14 @@ function initializeMobileMenu(navContainer) {
     }
   });
 }
+
+
+document.addEventListener("DOMContentLoaded", () => {
+  if (location.hostname !== "spontaan-angerlo.nl" &&
+      location.hostname !== "www.spontaan-angerlo.nl") return;
+
+  const script = document.createElement("script");
+  script.src = "/js/website-visits.js";
+  script.async = true;
+  document.head.appendChild(script);
+});

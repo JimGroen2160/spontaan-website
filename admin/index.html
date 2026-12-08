@@ -104,7 +104,15 @@
             <p id="phone_error" class="ledenbeheer-field-error"></p>
           </div>
 
-          <div class="ledenbeheer-actions">
+          <div class="ledenbeheer-form-row ledenbeheer-form-row--half">
+    <label for="create_role">Rol</label>
+    <select id="create_role" name="role" required>
+        <option value="member">Lid</option>
+        <option value="contentmanager">Contentmanager</option>
+        <option value="admin">Beheerder</option>
+    </select>
+</div>
+<div class="ledenbeheer-actions">
             <button type="submit" id="nieuw-lid-submit">Nieuw lid uitnodigen</button>
           </div>
         </form>
@@ -143,9 +151,9 @@
               <label for="ledenbeheer-role-filter">Rol</label>
               <select id="ledenbeheer-role-filter">
                 <option value="all">Alle rollen</option>
-                <option value="admin">Admin</option>
+                <option value="admin">Beheerder</option>
                 <option value="contentmanager">Contentmanager</option>
-                <option value="member">Member</option>
+                <option value="member">Lid</option>
               </select>
             </div>
 
@@ -209,7 +217,7 @@
         <div class="ledenbeheer-modal-panel" role="dialog" aria-modal="true" aria-labelledby="ledenbeheer-edit-title">
           <h3 id="ledenbeheer-edit-title">Lidgegevens bewerken</h3>
           <p class="ledenbeheer-uitleg">
-            Pas hier de basisgegevens van het lid aan. E-mailadres, role en status worden alleen getoond en kunnen in deze stap niet worden gewijzigd.
+            Pas hier de basisgegevens van het lid aan. De rol kan worden aangepast. E-mailadres en status worden alleen getoond.
           </p>
 
           <form id="ledenbeheer-edit-form" class="ledenbeheer-form" novalidate>
@@ -258,7 +266,11 @@
 
             <div class="ledenbeheer-form-row">
               <label for="edit_role">Rol</label>
-              <input type="text" id="edit_role" readonly>
+              <select id="edit_role" required>
+    <option value="member">Lid</option>
+    <option value="contentmanager">Contentmanager</option>
+    <option value="admin">Beheerder</option>
+</select>
             </div>
 
             <div class="ledenbeheer-form-row">

@@ -98,14 +98,15 @@ jobs:
             find supabase/functions -type f -name index.ts | sort
           )
 
-          if [ "${#function_files[@]}" -ne 2 ]; then
-            echo "Onder supabase/functions worden niet exact twee index.ts-bestanden gevonden."
+          if [ "${#function_files[@]}" -ne 3 ]; then
+            echo "Onder supabase/functions worden niet exact drie index.ts-bestanden gevonden."
             printf '%s\n' "${function_files[@]}"
             exit 1
           fi
 
           expected=(
             "supabase/functions/create-member/index.ts"
+            "supabase/functions/delete-member/index.ts"
             "supabase/functions/resend-member-invite/index.ts"
           )
 
@@ -155,6 +156,7 @@ jobs:
         run: |
           deno check --node-modules-dir=auto supabase/functions/create-member/index.ts
           deno check --node-modules-dir=auto supabase/functions/resend-member-invite/index.ts
+          deno check --node-modules-dir=auto supabase/functions/delete-member/index.ts
 
   auth-e2e-verify-test:
     name: Verify muterende auth E2E on Supabase test

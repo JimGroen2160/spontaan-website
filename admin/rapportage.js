@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const DATA_URL = "../data/rapportage-demo.json";
+  const DATA_URL = "../data/rapportage-productie.json";
   const SCORE_METRICS = ["performance", "accessibility", "bestPractices", "seo"];
   const SCORE_TARGET = 90;
   let rapportageData = null;
@@ -74,7 +74,7 @@
   }
 
   function validateData(rawData) {
-    if (!rawData || !Array.isArray(rawData.measurements) || rawData.measurements.length === 0) {
+    if (!rawData || !Array.isArray(rawData.measurements)) {
       throw new Error("Het rapportagebestand bevat geen metingen.");
     }
 
@@ -240,7 +240,7 @@
       return `<g data-period="${measurement.period}"><text x="${x + barWidth / 2}" y="${Math.max(14, y - 7)}" text-anchor="middle" class="rapportage-grafiek-datalabel">${formatNumber(measurement.visitors)}</text><rect class="rapportage-bezoekers-balk" x="${x}" y="${y}" width="${barWidth}" height="${barHeight}" rx="4"><title>${formatPeriod(measurement.period)}: ${formatNumber(measurement.visitors)} bezoeken</title></rect><text x="${x + barWidth / 2}" y="${height - 20}" text-anchor="middle" class="rapportage-grafiek-aslabel">${shortPeriod(measurement.period)}</text></g>`;
     }).join("");
 
-    container.setAttribute("aria-label", `Staafgrafiek met bezoekersaantallen over ${measurements.length} perioden`);
+    container.setAttribute("aria-label", `Staafgrafiek met paginabezoeken over ${measurements.length} perioden`);
     container.innerHTML = `<svg viewBox="0 0 ${width} ${height}" aria-hidden="true" focusable="false">${grid}${bars}</svg>`;
 
     const previous = findMeasurement(previousPeriod(latestMeasurement.period));
@@ -332,10 +332,36 @@
     }).join("");
   }
 
+  function renderEmptyReport() {
+    let state = getElement("rapportage-empty-state");
+
+    if (!state) {
+      state = document.createElement("section");
+      state.id = "rapportage-empty-state";
+      state.setAttribute("role", "status");
+      state.className = "admin-card";
+      state.textContent =
+        "Er zijn nog geen werkelijke rapportagemetingen beschikbaar.";
+
+      document.querySelector("main")?.prepend(state);
+    }
+
+    state.hidden = false;
+  }
+
   function renderReport() {
     hideError();
     const measurements = getSelectedMeasurements();
     const latestMeasurement = latest(measurements);
+
+    if (!latestMeasurement) {
+      renderEmptyReport();
+      return;
+    }
+
+    const emptyState = getElement("rapportage-empty-state");
+    if (emptyState) emptyState.hidden = true;
+
     renderMeta(latestMeasurement, measurements);
     renderStatus(measurements, latestMeasurement);
     renderVisitorsKpi(measurements, latestMeasurement);
@@ -358,10 +384,74 @@
   }
 
   async function loadReportData() {
-    const response = await fetch(DATA_URL, { cache: "no-store" });
-    if (!response.ok) throw new Error(`Het rapportagebestand kon niet worden geladen (${response.status}).`);
+    const session = await window.authHelpers.getCurrentSession();
+
+    if (!session?.access_token) {
+      throw new Error("Geen geldige gebruikerssessie.");
+    }
+
+    const profile = await window.authHelpers.getCurrentProfile();
+
+    if (!profile ||
+        profile.status !== "active" ||
+        !["admin", "contentmanager"].includes(profile.role)) {
+      throw new Error("Onvoldoende rapportagerechten.");
+    }
+
+    const configResponse = await fetch(
+      "../js/runtime-config.js",
+      { cache: "no-store" }
+    );
+
+    if (!configResponse.ok) {
+      throw new Error("Configuratie niet beschikbaar.");
+    }
+
+    const config = await configResponse.text();
+
+    const projectUrls = [...new Set(
+      config.match(/https:\/\/[a-z0-9]+\.supabase\.co/g) || []
+    )];
+
+    if (projectUrls.length !== 1) {
+      throw new Error("Rapportageomgeving niet eenduidig.");
+    }
+
+    const projectUrl = projectUrls[0];
+
+    if (!config.includes(projectUrl)) {
+      throw new Error("Onjuiste rapportageomgeving.");
+    }
+
+    const keys = [...new Set(
+      config.match(/sb_publishable_[A-Za-z0-9_-]+/g) || []
+    )];
+
+    if (keys.length !== 1) {
+      throw new Error("Publieke projectsleutel ontbreekt.");
+    }
+
+    const response = await fetch(
+      projectUrl + "/rest/v1/rpc/get_website_report",
+      {
+        method: "POST",
+        headers: {
+          apikey: keys[0],
+          Authorization: "Bearer " + session.access_token,
+          "Content-Type": "application/json"
+        },
+        body: "{}",
+        cache: "no-store"
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Rapportage niet beschikbaar.");
+    }
+
     return validateData(await response.json());
   }
+
 
   function bindFilters() {
     const select = getElement("rapportage-periode");
