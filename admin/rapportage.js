@@ -30,7 +30,7 @@
 
   function getStatus(score) {
     if (!isValidScore(score)) return { code: "no-data", label: "Geen gegevens" };
-    if (score >= SCORE_TARGET) return { code: "good", label: "Boven streefwaarde (90)" };
+    if (score >= SCORE_TARGET) return { code: "good", label: "Op of boven streefwaarde (90)" };
     if (score >= 75) return { code: "attention", label: "Onder streefwaarde (90)" };
     return { code: "action", label: "Actie aanbevolen" };
   }
@@ -123,7 +123,7 @@
     if (!target || !latestMeasurement) return;
     const first = measurements[0];
     const updated = new Intl.DateTimeFormat("nl-NL", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Amsterdam" }).format(new Date(rapportageData.updatedAt));
-    target.textContent = `Periode: ${formatPeriod(first.period)} – ${formatPeriod(latestMeasurement.period)}. Laatst bijgewerkt: ${updated}.`;
+    target.textContent = `Periode: ${formatPeriod(first.period)} – ${formatPeriod(latestMeasurement.period)}. Rapportage opgehaald op: ${updated}.`;
   }
 
   function buildAttentionPoints(measurements, latestMeasurement) {
@@ -133,7 +133,7 @@
       if (isValidScore(score) && score < SCORE_TARGET) {
         points.push({
           metric,
-          title: `${labels[metric]}: score ${score}. Dit blijft onder de streefwaarde van 90.`,
+          title: `${labels[metric]}: score ${score}. Dit ligt onder de streefwaarde van 90.`,
           action: actions[metric],
         });
       }
@@ -163,7 +163,20 @@
     const status = getGeneralStatus(latestMeasurement);
     panel.dataset.status = status.code;
     title.textContent = status.label;
-    explanation.textContent = getGeneralExplanation(status.code);
+    const below = SCORE_METRICS.filter(
+      metric => isValidScore(latestMeasurement?.[metric]) &&
+        latestMeasurement[metric] < SCORE_TARGET
+    );
+    const good = SCORE_METRICS.filter(
+      metric => isValidScore(latestMeasurement?.[metric]) &&
+        latestMeasurement[metric] >= SCORE_TARGET
+    );
+    const missing = SCORE_METRICS.length - below.length - good.length;
+    explanation.textContent =
+      good.length + " van de 4 indicatoren voldoen aan de streefwaarde." +
+      (below.length ? " Aandacht nodig voor: " +
+        below.map(metric => labels[metric]).join(", ") + "." : "") +
+      (missing ? " Ontbrekende indicatoren: " + missing + "." : "");
 
     const points = buildAttentionPoints(measurements, latestMeasurement);
     list.innerHTML = points.length
@@ -292,7 +305,7 @@
       conclusion.textContent = "Geen volledige vergelijking beschikbaar.";
     } else {
       const difference = latestMeasurement.visitors - previous.visitors;
-      conclusion.textContent = difference === 0 ? "Het aantal bezoeken is gelijk aan de vorige maand." : `Het aantal bezoeken is ${difference > 0 ? "gestegen" : "gedaald"} met ${formatNumber(Math.abs(difference))} ten opzichte van de vorige maand.`;
+      conclusion.textContent = difference === 0 ? "Het aantal paginabezoeken is gelijk aan de vorige maand." : `Het aantal paginabezoeken is ${difference > 0 ? "gestegen" : "gedaald"} met ${formatNumber(Math.abs(difference))} ten opzichte van de vorige maand.`;
     }
   }
 
@@ -302,19 +315,48 @@
 
   function renderTrendSummary(measurements) {
     const list = getElement("rapportage-trend-samenvatting-lijst");
+
     const points = SCORE_METRICS.map((metric) => {
-      const valid = measurements.filter((m) => isValidScore(m[metric]));
-      if (!valid.length) return `${labels[metric]}: er zijn geen metingen beschikbaar.`;
-      const lowest = valid.reduce((current, measurement) => measurement[metric] < current[metric] ? measurement : current);
+      const valid = measurements.filter(m => isValidScore(m[metric]));
+
+      if (!valid.length) {
+        return labels[metric] + ": geen meting beschikbaar.";
+      }
+
       const current = valid[valid.length - 1];
-      if (metric === "performance" && lowest[metric] < 75) return `${labels[metric]} had een duidelijke dip in ${formatPeriod(lowest.period)} (${lowest[metric]}).`;
-      return current[metric] >= SCORE_TARGET
-        ? `${labels[metric]} blijft op een goed niveau (${current[metric]}).`
-        : `${labels[metric]} blijft onder de streefwaarde van 90 (${current[metric]}).`;
+      const score = current[metric];
+
+      const status = score >= SCORE_TARGET
+        ? "voldoet aan de streefwaarde"
+        : "ligt onder de streefwaarde";
+
+      const description = labels[metric] + ": " + score +
+        "/100 (" + formatPeriod(current.period) + "), " + status + ".";
+
+      if (valid.length < 2) {
+        return description + " Nog onvoldoende gegevens voor een trend.";
+      }
+
+      const previous = valid[valid.length - 2];
+      const difference = score - previous[metric];
+
+      return description + " " +
+        (difference === 0
+          ? "Gelijk aan de vorige beschikbare meetperiode."
+          : Math.abs(difference) + " punten " +
+            (difference > 0 ? "hoger" : "lager") +
+            " dan de vorige beschikbare meetperiode.");
     });
-    const missing = measurements.find((measurement) => SCORE_METRICS.some((metric) => measurement[metric] === null || measurement[metric] === undefined));
-    if (missing) points.push(`In ${formatPeriod(missing.period)} ontbreekt een of meer metingen.`);
-    list.innerHTML = points.map((point) => `<li>${point}</li>`).join("");
+
+    const missing = measurements.some(m =>
+      SCORE_METRICS.some(metric => !isValidScore(m[metric]))
+    );
+
+    if (missing) {
+      points.push("Niet voor iedere periode zijn alle metingen beschikbaar.");
+    }
+
+    list.innerHTML = points.map(point => "<li>" + point + "</li>").join("");
   }
 
   function renderTrend(measurements) {
@@ -324,7 +366,11 @@
     const padding = { left: 48, right: 22, top: 54, bottom: 55 };
     const graphWidth = width - padding.left - padding.right;
     const graphHeight = height - padding.top - padding.bottom;
-    const xStep = measurements.length > 1 ? graphWidth / (measurements.length - 1) : 0;
+    const xStep = measurements.length > 1
+      ? graphWidth / (measurements.length - 1) : 0;
+    const periodX = index => measurements.length === 1
+      ? padding.left + graphWidth / 2
+      : padding.left + index * xStep;
     const scoreToY = (score) => padding.top + graphHeight - (score / 100) * graphHeight;
 
     const grid = [0, 20, 40, 60, 80, 100].map((score) => {
@@ -333,7 +379,7 @@
     }).join("");
 
     const monthLabels = measurements.map((measurement, index) => {
-      const x = padding.left + index * xStep;
+      const x = periodX(index);
       const [month, year] = formatPeriod(measurement.period).split(" ");
       return `<text x="${x}" y="${height - 25}" text-anchor="middle" class="rapportage-grafiek-aslabel"><tspan x="${x}" dy="0">${month.slice(0, 3)}</tspan><tspan x="${x}" dy="14">${year}</tspan></text>`;
     }).join("");
@@ -348,7 +394,8 @@
           currentSegment = [];
           return;
         }
-        currentSegment.push({ x: padding.left + index * xStep, y: scoreToY(measurement[metric]), score: measurement[metric], period: measurement.period });
+        currentSegment.push({ x: periodX(index) + (measurements.length === 1
+          ? (SCORE_METRICS.indexOf(metric) - 1.5) * 55 : 0), y: scoreToY(measurement[metric]), score: measurement[metric], period: measurement.period });
       });
       if (currentSegment.length) segments.push(currentSegment);
       const paths = segments.map((segment) => `<path d="${segment.map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`).join(" ")}" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`).join("");
@@ -364,6 +411,11 @@
 
     container.setAttribute("aria-label", `Lijngrafiek met vier kwaliteitsscores over ${measurements.length} perioden`);
     container.innerHTML = `<svg viewBox="0 0 ${width} ${height}" aria-hidden="true" focusable="false">${legend}${grid}${monthLabels}${series}</svg>`;
+    if (measurements.length === 1) {
+      container.innerHTML +=
+        "<p>Er is één meetperiode beschikbaar. " +
+        "Een trend kan nog niet worden vastgesteld.</p>";
+    }
     renderTrendSummary(measurements);
   }
 
