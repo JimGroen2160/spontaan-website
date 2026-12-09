@@ -52,6 +52,7 @@
     },
     "@module-federation/dts-plugin": {
       "ws": "8.23.1"
-    }
+    },
+    "cross-spawn": "7.1.1"
   }
 }
