@@ -5,6 +5,11 @@ import path from 'node:path';
 import test from 'node:test';
 
 import {
+  createSyntheticState,
+  createSyntheticSupabaseClient,
+} from './helpers/lighthouse-supabase-stub.mjs';
+
+import {
   LIGHTHOUSE_CHROME_FLAGS,
   LIGHTHOUSE_PAGES,
   LIGHTHOUSE_RESULTS_DIR,
@@ -2770,4 +2775,87 @@ test('member-dashboard readiness volgt huidige dashboard-loadstate', () => {
     readiness.forbiddenLoadedText,
     'Controleren...',
   );
+});
+
+
+test('admin-report vereist de rapportage RPC in readiness', () => {
+  assert.deepEqual(
+    getPage('admin-report').readiness.requiredRpcs,
+    ['get_website_report'],
+  );
+});
+
+test('synthetische rapportage ondersteunt actieve contentmanager', async () => {
+  const page = getPage('admin-report');
+  const state = createSyntheticState(page);
+  const client = createSyntheticSupabaseClient(state);
+
+  const session = await client.auth.getSession();
+
+  assert.ok(session.data.session.access_token);
+
+  const result = await client.rpc('get_website_report');
+
+  assert.equal(result.error, null);
+  assert.equal(result.data.source, 'synthetic-lighthouse');
+  assert.equal(result.data.measurements.length, 1);
+
+  assert.ok(
+    client.__state.calls.some(
+      call => call.kind === 'rpc' &&
+              call.name === 'get_website_report'
+    )
+  );
+});
+
+test('synthetische rapportage weigert een gewoon lid', async () => {
+  const state = createSyntheticState(getPage('admin-report'));
+
+  state.currentProfile.role = 'member';
+
+  const client = createSyntheticSupabaseClient(state);
+  const result = await client.rpc('get_website_report');
+
+  assert.equal(result.data, null);
+  assert.ok(result.error);
+});
+
+test('synthetische rapportage weigert inactieve contentmanager', async () => {
+  const state = createSyntheticState(getPage('admin-report'));
+
+  state.currentProfile.status = 'inactive';
+
+  const client = createSyntheticSupabaseClient(state);
+  const result = await client.rpc('get_website_report');
+
+  assert.equal(result.data, null);
+  assert.ok(result.error);
+});
+
+test('synthetische rapportage weigert ontbrekende sessie', async () => {
+  const state = createSyntheticState(getPage('admin-report'));
+
+  state.session = null;
+
+  const client = createSyntheticSupabaseClient(state);
+  const result = await client.rpc('get_website_report');
+
+  assert.equal(result.data, null);
+  assert.ok(result.error);
+});
+
+test('synthetische rapportage biedt geen rapportagewrites aan', async () => {
+  const state = createSyntheticState(getPage('admin-report'));
+  const client = createSyntheticSupabaseClient(state);
+
+  for (const name of [
+    'submit_website_visit',
+    'submit_website_quality',
+    'record_website_visit',
+  ]) {
+    const result = await client.rpc(name);
+
+    assert.equal(result.data, null);
+    assert.ok(result.error);
+  }
 });

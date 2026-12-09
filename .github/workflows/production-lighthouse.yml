@@ -1,0 +1,77 @@
+name: Spontaan Production Lighthouse
+
+on:
+  schedule:
+    - cron: '15 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spontaan-production-lighthouse
+  cancel-in-progress: false
+
+jobs:
+  measure-production:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Existing project dependencies
+        run: npm ci
+
+      - name: Resolve Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          chrome_path="$(command -v google-chrome-stable || command -v google-chrome || command -v chromium)"
+
+          test -x "$chrome_path"
+
+          echo "CHROME_PATH=$chrome_path" >> "$GITHUB_ENV"
+
+      - name: Measure live production website
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p test-output/production-lighthouse
+
+          test -x node_modules/.bin/lighthouse
+
+          node_modules/.bin/lighthouse \
+            https://spontaan-angerlo.nl/ \
+            --only-categories=performance,accessibility,best-practices,seo \
+            --output=json \
+            --output-path=test-output/production-lighthouse/report.json \
+            --chrome-flags="--headless --no-sandbox" \
+            --quiet
+
+          test -s test-output/production-lighthouse/report.json
+
+      - name: Store production measurement
+        env:
+          SPONTAAN_REPORTING_PUBLIC_KEY: ${{ secrets.SPONTAAN_REPORTING_PUBLIC_KEY }}
+          SPONTAAN_LIGHTHOUSE_TOKEN: ${{ secrets.SPONTAAN_LIGHTHOUSE_TOKEN }}
+        run: >
+          node scripts/store-production-lighthouse.mjs
+          test-output/production-lighthouse/report.json
+
+      - name: Retain measurement evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-lighthouse-report
+          path: test-output/production-lighthouse/report.json
+          retention-days: 30

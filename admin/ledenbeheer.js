@@ -241,6 +241,7 @@
         email: normalize(getElement("email")?.value).toLowerCase(),
         email_confirm: normalize(getElement("email_confirm")?.value).toLowerCase(),
         phone: normalize(getElement("phone")?.value),
+        role: getElement("create_role")?.value || "member",
       },
     };
   }
@@ -474,7 +475,9 @@
       .map((lid) => {
         const fullName = escapeHtml(lid.full_name || "-");
         const email = escapeHtml(lid.email || "-");
-        const role = escapeHtml(lid.role || "-");
+        const role = escapeHtml(
+          ({member: "Lid", contentmanager: "Contentmanager", admin: "Beheerder"})[lid.role] || "-"
+        );
         const status = escapeHtml(lid.status || "-");
         const acties = renderLidActies(lid);
 
@@ -506,7 +509,7 @@
       return "Eigen account";
     }
 
-    if (currentProfile?.role === "contentmanager" && role !== "member") {
+    if (currentProfile?.role === "contentmanager" && (role === "admin" || isCurrentUser)) {
       return isCurrentUser ? "Eigen account" : "Beheeraccount";
     }
 
@@ -528,7 +531,7 @@
       `;
     }
 
-    if (status === "pending" && role === "member") {
+    if (status === "pending" && (["member", "contentmanager"].includes(role) || (role === "admin" && currentProfile?.role === "admin"))) {
       statusActie = `
         <button type="button" class="ledenbeheer-menu-action resend-invite" data-profile-id="${profileId}">
           Opnieuw uitnodigen
@@ -546,6 +549,14 @@
             Bewerken
           </button>
           ${statusActie}
+${!isCurrentUser && role !== "admin" ? `
+  <button
+    type="button"
+    class="ledenbeheer-menu-action delete-member"
+    data-delete-profile-id="${profileId}">
+    Verwijderen
+  </button>
+` : ""}
         </div>
       </div>
     `;
@@ -666,6 +677,12 @@
     getElement("edit_phone").value = lid.phone || "";
     getElement("edit_email").value = lid.email || "";
     getElement("edit_role").value = lid.role || "";
+    getElement("edit_role").disabled =
+      lid.auth_user_id === currentProfile?.auth_user_id;
+    const adminOption = getElement("edit_role").querySelector('option[value="admin"]');
+    if (adminOption) {
+      adminOption.disabled = currentProfile?.role !== "admin";
+    }
     getElement("edit_status").value = lid.status || "";
 
     modal.classList.add("open");
@@ -726,11 +743,33 @@
         postal_code: normalize(getElement("edit_postal_code")?.value).toUpperCase(),
         city: normalize(getElement("edit_city")?.value),
         phone: normalize(getElement("edit_phone")?.value),
+        role: getElement("edit_role")?.value,
       },
     };
   }
 
   async function updateLidGegevens(data) {
+    const target = getLidByProfileId(data?.id);
+    const allowedRoles = currentProfile?.role === "admin"
+      ? ["member", "contentmanager", "admin"]
+      : ["member", "contentmanager"];
+
+    if (!target || !allowedRoles.includes(data?.role)) {
+      setMelding("Deze rol mag niet worden toegekend.", "error");
+      return;
+    }
+
+    if (target.auth_user_id === currentProfile?.auth_user_id &&
+        target.role !== data.role) {
+      setMelding("Je kunt je eigen rol niet wijzigen.", "error");
+      return;
+    }
+
+    if (currentProfile?.role !== "admin" &&
+        target.role === "admin") {
+      setMelding("Een beheerdersaccount is beschermd.", "error");
+      return;
+    }
     if (!data?.id) {
       setMelding("Lid kon niet worden opgeslagen.", "error");
       return;
@@ -738,7 +777,7 @@
 
     const client = getSupabaseClient();
 
-    const { error } = await client
+    const { data: updatedProfiles, error } = await client
       .from("profiles")
       .update({
         full_name: data.full_name,
@@ -747,10 +786,11 @@
         postal_code: data.postal_code,
         city: data.city,
         phone: data.phone,
+        role: data.role,
       })
-      .eq("id", data.id);
+      .eq("id", data.id).select("id, role, status");
 
-    if (error) {
+    if (error || updatedProfiles?.length !== 1) {
       console.error("Lidgegevens wijzigen mislukt:", error);
       setMelding("Lidgegevens konden niet worden opgeslagen.", "error");
       return;
@@ -762,6 +802,15 @@
   }
 
   async function updateLidStatus(profileId, nieuweStatus) {
+    const target = getLidByProfileId(profileId);
+
+    if (!target ||
+        target.auth_user_id === currentProfile?.auth_user_id ||
+        (target.role === "admin" &&
+         currentProfile?.role !== "admin")) {
+      setMelding("Dit account is beschermd.", "error");
+      return;
+    }
     if (!profileId || !["active", "inactive"].includes(nieuweStatus)) {
       setMelding("Ongeldige statuswijziging.", "error");
       return;
@@ -769,12 +818,12 @@
 
     const client = getSupabaseClient();
 
-    const { error } = await client
+    const { data: updatedProfiles, error } = await client
       .from("profiles")
       .update({ status: nieuweStatus })
-      .eq("id", profileId);
+      .eq("id", profileId).select("id, role, status");
 
-    if (error) {
+    if (error || updatedProfiles?.length !== 1) {
       console.error("Status wijzigen mislukt:", error);
       setMelding("Status van het lid kon niet worden gewijzigd.", "error");
       return;
@@ -1232,6 +1281,11 @@
     bindToast();
     setMelding("Ledenbeheer wordt geladen.", "info");
     currentProfile = await window.authHelpers.getCurrentProfile();
+
+    if (currentProfile?.role !== "admin") {
+      const adminOption = getElement("create_role")?.querySelector('option[value="admin"]');
+      if (adminOption) adminOption.remove();
+    }
     initNieuwLidFormulier();
     bindLedenlijstControls();
     bindLedenlijstActies();
@@ -1260,3 +1314,77 @@
     laadLedenlijst,
   };
 })();
+
+document.addEventListener("click", async (event) => {
+  const button = event.target.closest?.("[data-delete-profile-id]");
+
+  if (!button || button.disabled) return;
+
+  if (!window.confirm(
+    "Dit ledenaccount definitief verwijderen? " +
+    "Het lid moet daarna opnieuw worden uitgenodigd."
+  )) return;
+
+  button.disabled = true;
+
+  try {
+    const session = await window.authHelpers.getCurrentSession();
+    const profile = await window.authHelpers.getCurrentProfile();
+
+    if (!session?.access_token ||
+        profile?.status !== "active" ||
+        !["admin", "contentmanager"].includes(profile.role)) {
+      throw new Error("Onvoldoende rechten.");
+    }
+
+    const configResponse = await fetch(
+      "../js/runtime-config.js",
+      { cache: "no-store" }
+    );
+
+    if (!configResponse.ok) {
+      throw new Error("Configuratie ontbreekt.");
+    }
+
+    const config = await configResponse.text();
+
+    const projectUrls = [...new Set(
+      config.match(/https:\/\/[a-z0-9]+\.supabase\.co/g) || []
+    )];
+
+    const keys = [...new Set(
+      config.match(/sb_publishable_[A-Za-z0-9_-]+/g) || []
+    )];
+
+    if (projectUrls.length !== 1 || keys.length !== 1) {
+      throw new Error("Projectconfiguratie niet eenduidig.");
+    }
+
+    const response = await fetch(
+      projectUrls[0] + "/functions/v1/delete-member",
+      {
+        method: "POST",
+        headers: {
+          apikey: keys[0],
+          Authorization: "Bearer " + session.access_token,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          profile_id: button.dataset.deleteProfileId
+        })
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || "Verwijderen mislukt.");
+    }
+
+    window.location.reload();
+
+  } catch (error) {
+    window.alert(error.message || "Verwijderen mislukt.");
+    button.disabled = false;
+  }
+});

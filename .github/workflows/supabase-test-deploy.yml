@@ -98,14 +98,15 @@ jobs:
             find supabase/functions -type f -name index.ts | sort
           )
 
-          if [ "${#function_files[@]}" -ne 2 ]; then
-            echo "Onder supabase/functions worden niet exact twee index.ts-bestanden gevonden."
+          if [ "${#function_files[@]}" -ne 3 ]; then
+            echo "Onder supabase/functions worden niet exact drie index.ts-bestanden gevonden."
             printf '%s\n' "${function_files[@]}"
             exit 1
           fi
 
           expected=(
             "supabase/functions/create-member/index.ts"
+            "supabase/functions/delete-member/index.ts"
             "supabase/functions/resend-member-invite/index.ts"
           )
 
@@ -155,6 +156,7 @@ jobs:
         run: |
           deno check --node-modules-dir=auto supabase/functions/create-member/index.ts
           deno check --node-modules-dir=auto supabase/functions/resend-member-invite/index.ts
+          deno check --node-modules-dir=auto supabase/functions/delete-member/index.ts
 
   auth-e2e-verify-test:
     name: Verify muterende auth E2E on Supabase test
@@ -560,10 +562,23 @@ jobs:
           --project-ref "$SUPABASE_TEST_PROJECT_REF"
           --use-api
 
+      - name: Deploy delete-member
+        run: >
+          supabase functions deploy delete-member
+          --project-ref "$SUPABASE_TEST_PROJECT_REF"
+          --use-api
+
       - name: Verify deployed functions
         shell: bash
         run: |
           set -euo pipefail
 
-          supabase functions list \
-            --project-ref "$SUPABASE_TEST_PROJECT_REF"
+          deployed="$(supabase functions list --project-ref "$SUPABASE_TEST_PROJECT_REF" --output json)"
+
+          for function in create-member resend-member-invite delete-member; do
+            if ! jq -e --arg name "$function" 'any(.[]; .slug == $name and .status == "ACTIVE")' <<<"$deployed" >/dev/null; then
+              echo "Edge Function ontbreekt of is niet actief: $function"
+              exit 1
+            fi
+            echo "Actieve Edge Function bevestigd: $function"
+          done

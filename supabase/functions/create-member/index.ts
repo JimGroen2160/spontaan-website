@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 type CreateMemberPayload = {
+  role?: string;
   full_name: string;
   street: string;
   house_number: string;
@@ -132,19 +133,22 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const jwtPayload = decodeJwtPayload(accessToken);
-    const userId = typeof jwtPayload?.sub === "string" ? jwtPayload.sub : null;
-
-    if (!userId) {
-      return jsonResponse(
-        { success: false, code: "UNAUTHORIZED", message: "Gebruiker is niet ingelogd of niet geldig." },
-        401,
-      );
-    }
-
     const adminClient = createClient(supabaseUrl, supabaseServiceRoleKey);
 
-    const { data: managerProfile, error: managerProfileError } = await adminClient
+    const { data: verifiedAuth, error: verifiedAuthError } =
+      await adminClient.auth.getUser(accessToken);
+
+    if (verifiedAuthError || !verifiedAuth?.user?.id) {
+      return jsonResponse({
+        success: false,
+        code: "UNAUTHORIZED",
+        message: "Geen geldige gebruikerssessie."
+      }, 401);
+    }
+
+    const userId = verifiedAuth.user.id;
+
+const { data: managerProfile, error: managerProfileError } = await adminClient
       .from("profiles")
       .select("auth_user_id, role, status")
       .eq("auth_user_id", userId)
@@ -166,6 +170,22 @@ Deno.serve(async (req: Request) => {
     }
 
     const rawPayload = (await req.json()) as Partial<CreateMemberPayload>;
+    const requestedRole = rawPayload.role === undefined
+      ? "member"
+      : normalizeString(rawPayload.role);
+
+    const allowedRoles = managerProfile.role === "admin"
+      ? ["member", "contentmanager", "admin"]
+      : ["member", "contentmanager"];
+
+    if (!allowedRoles.includes(requestedRole)) {
+      return jsonResponse({
+        success: false,
+        code: "FORBIDDEN",
+        message: "Deze rol mag niet worden toegekend."
+      }, 403);
+    }
+
     const validationError = validatePayload(rawPayload);
 
     if (validationError) {
@@ -260,7 +280,7 @@ Deno.serve(async (req: Request) => {
         city: payload.city,
         phone: payload.phone,
         email: payload.email,
-        role: "member",
+        role: requestedRole,
         status: "pending",
       });
 
@@ -304,7 +324,7 @@ Deno.serve(async (req: Request) => {
       member: {
         full_name: payload.full_name,
         email: payload.email,
-        role: "member",
+        role: requestedRole,
         status: "pending",
       },
     });

@@ -102,20 +102,6 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const jwtPayload = decodeJwtPayload(accessToken);
-    const userId = typeof jwtPayload?.sub === "string" ? jwtPayload.sub : null;
-
-    if (!userId) {
-      return jsonResponse(
-        {
-          success: false,
-          code: "UNAUTHORIZED",
-          message: "Gebruiker is niet ingelogd of niet geldig.",
-        },
-        401,
-      );
-    }
-
     const adminClient = createClient(supabaseUrl, supabaseServiceRoleKey, {
       auth: {
         autoRefreshToken: false,
@@ -123,7 +109,20 @@ Deno.serve(async (req: Request) => {
       },
     });
 
-    const { data: managerProfile, error: managerProfileError } = await adminClient
+    const { data: verifiedAuth, error: verifiedAuthError } =
+      await adminClient.auth.getUser(accessToken);
+
+    if (verifiedAuthError || !verifiedAuth?.user?.id) {
+      return jsonResponse({
+        success: false,
+        code: "UNAUTHORIZED",
+        message: "Geen geldige gebruikerssessie."
+      }, 401);
+    }
+
+    const userId = verifiedAuth.user.id;
+
+const { data: managerProfile, error: managerProfileError } = await adminClient
       .from("profiles")
       .select("auth_user_id, role, status")
       .eq("auth_user_id", userId)
@@ -184,12 +183,16 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    if (memberProfile.role !== "member") {
+    if (
+      !["member", "contentmanager", "admin"].includes(memberProfile.role) ||
+      (memberProfile.role === "admin" &&
+       managerProfile.role !== "admin")
+    ) {
       return jsonResponse(
         {
           success: false,
           code: "INVALID_ROLE",
-          message: "Alleen leden met role member kunnen opnieuw worden uitgenodigd.",
+          message: "Je hebt geen rechten om dit account opnieuw uit te nodigen.",
         },
         400,
       );

@@ -58,11 +58,21 @@ test.describe('Website basis en huisstijl', () => {
       }),
     ).toHaveCount(1);
 
-    await expect(
-      page.locator('#nav-placeholder .nav-menu .nav-disabled', {
-        hasText: /^Leden$/,
-      }),
-    ).toHaveCount(1);
+    const ledenLink = page.getByRole('link', {
+      name: 'Leden',
+      exact: true,
+    });
+
+    await expect(ledenLink).toHaveCount(1);
+    await expect(ledenLink).toBeVisible();
+    await expect(ledenLink).toBeEnabled();
+    await expect(ledenLink).toHaveAttribute(
+      'href',
+      '/leden/login.html',
+    );
+
+    await ledenLink.click();
+    await expect(page).toHaveURL(/\/leden\/login\.html$/);
   });
 
   test('homepage opent met zichtbaar en geladen Spontaan-logo', async ({ page }) => {

@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const DATA_URL = "../data/rapportage-demo.json";
+  const DATA_URL = "../data/rapportage-productie.json";
   const SCORE_METRICS = ["performance", "accessibility", "bestPractices", "seo"];
   const SCORE_TARGET = 90;
   let rapportageData = null;
@@ -74,7 +74,7 @@
   }
 
   function validateData(rawData) {
-    if (!rawData || !Array.isArray(rawData.measurements) || rawData.measurements.length === 0) {
+    if (!rawData || !Array.isArray(rawData.measurements)) {
       throw new Error("Het rapportagebestand bevat geen metingen.");
     }
 
@@ -90,7 +90,7 @@
           throw new Error(`Ongeldige score voor ${metric} in ${measurement.period}`);
         }
       });
-      if (typeof measurement.visitors !== "number" || measurement.visitors < 0) {
+      if (measurement.visitors !== null && (!Number.isSafeInteger(measurement.visitors) || measurement.visitors < 0)) {
         throw new Error(`Ongeldig bezoekersaantal in ${measurement.period}`);
       }
     });
@@ -110,7 +110,7 @@
   }
 
   function formatNumber(value) {
-    return new Intl.NumberFormat("nl-NL").format(value);
+    return value === null || value === undefined ? "\u2013" : new Intl.NumberFormat("nl-NL").format(value);
   }
 
   function formatSignedPercent(value) {
@@ -199,20 +199,58 @@
   }
 
   function renderVisitorsKpi(measurements, latestMeasurement) {
-    const total = measurements.reduce((sum, measurement) => sum + measurement.visitors, 0);
-    getElement("rapportage-bezoekers-kpi").textContent = formatNumber(total);
-    const previous = findMeasurement(previousPeriod(latestMeasurement.period));
-    const comparison = getElement("rapportage-bezoekers-kpi-vergelijking");
-    if (!previous) {
-      comparison.textContent = "Geen vergelijking met de vorige maand beschikbaar.";
+    const measured = measurements.filter(
+      (measurement) => Number.isSafeInteger(measurement.visitors)
+    );
+
+    const total = measured.length
+      ? measured.reduce((sum, measurement) => sum + measurement.visitors, 0)
+      : null;
+
+    getElement("rapportage-bezoekers-kpi").textContent =
+      formatNumber(total);
+
+    const previous = findMeasurement(
+      previousPeriod(latestMeasurement.period)
+    );
+
+    const comparison = getElement(
+      "rapportage-bezoekers-kpi-vergelijking"
+    );
+
+    delete comparison.dataset.direction;
+
+    if (!previous ||
+        !Number.isSafeInteger(previous.visitors) ||
+        !Number.isSafeInteger(latestMeasurement.visitors)) {
+      comparison.textContent =
+        "Geen volledige vergelijking beschikbaar.";
       return;
     }
-    const difference = latestMeasurement.visitors - previous.visitors;
-    const percent = previous.visitors === 0 ? 0 : (difference / previous.visitors) * 100;
-    comparison.textContent = difference === 0
-      ? "Gelijk aan de vorige maand."
-      : `${formatNumber(Math.abs(difference))} ${difference > 0 ? "meer" : "minder"} dan de vorige maand (${formatSignedPercent(percent)}).`;
-    comparison.dataset.direction = difference > 0 ? "up" : difference < 0 ? "down" : "equal";
+
+    const difference =
+      latestMeasurement.visitors - previous.visitors;
+
+    if (difference === 0) {
+      comparison.textContent =
+        "Gelijk aan de vorige maand.";
+      comparison.dataset.direction = "equal";
+      return;
+    }
+
+    const percent = previous.visitors > 0
+      ? " (" + formatSignedPercent(
+          difference / previous.visitors * 100
+        ) + ")"
+      : "";
+
+    comparison.textContent =
+      formatNumber(Math.abs(difference)) +
+      (difference > 0 ? " meer" : " minder") +
+      " dan de vorige maand" + percent + ".";
+
+    comparison.dataset.direction =
+      difference > 0 ? "up" : "down";
   }
 
   function renderVisitorsChart(measurements, latestMeasurement) {
@@ -223,7 +261,7 @@
     const padding = { left: 48, right: 16, top: 30, bottom: 52 };
     const graphWidth = width - padding.left - padding.right;
     const graphHeight = height - padding.top - padding.bottom;
-    const maxValue = Math.max(...measurements.map((m) => m.visitors), 1);
+    const maxValue = Math.max(...measurements.filter((m) => Number.isSafeInteger(m.visitors)).map((m) => m.visitors), 1);
     const step = graphWidth / measurements.length;
     const barWidth = Math.min(34, step * 0.68);
 
@@ -235,17 +273,23 @@
 
     const bars = measurements.map((measurement, index) => {
       const x = padding.left + index * step + (step - barWidth) / 2;
+      if (!Number.isSafeInteger(measurement.visitors)) {
+        return `<g data-period="${measurement.period}"><text x="${x + barWidth / 2}" y="${padding.top + graphHeight - 8}" text-anchor="middle" class="rapportage-grafiek-datalabel">\u2013</text><text x="${x + barWidth / 2}" y="${height - 20}" text-anchor="middle" class="rapportage-grafiek-aslabel">${shortPeriod(measurement.period)}</text></g>`;
+      }
+
       const barHeight = (measurement.visitors / maxValue) * graphHeight;
       const y = padding.top + graphHeight - barHeight;
       return `<g data-period="${measurement.period}"><text x="${x + barWidth / 2}" y="${Math.max(14, y - 7)}" text-anchor="middle" class="rapportage-grafiek-datalabel">${formatNumber(measurement.visitors)}</text><rect class="rapportage-bezoekers-balk" x="${x}" y="${y}" width="${barWidth}" height="${barHeight}" rx="4"><title>${formatPeriod(measurement.period)}: ${formatNumber(measurement.visitors)} bezoeken</title></rect><text x="${x + barWidth / 2}" y="${height - 20}" text-anchor="middle" class="rapportage-grafiek-aslabel">${shortPeriod(measurement.period)}</text></g>`;
     }).join("");
 
-    container.setAttribute("aria-label", `Staafgrafiek met bezoekersaantallen over ${measurements.length} perioden`);
+    container.setAttribute("aria-label", `Staafgrafiek met paginabezoeken over ${measurements.length} perioden`);
     container.innerHTML = `<svg viewBox="0 0 ${width} ${height}" aria-hidden="true" focusable="false">${grid}${bars}</svg>`;
 
     const previous = findMeasurement(previousPeriod(latestMeasurement.period));
-    if (!previous) {
-      conclusion.textContent = "Geen vergelijking met de vorige maand beschikbaar.";
+    if (!previous ||
+        !Number.isSafeInteger(previous.visitors) ||
+        !Number.isSafeInteger(latestMeasurement.visitors)) {
+      conclusion.textContent = "Geen volledige vergelijking beschikbaar.";
     } else {
       const difference = latestMeasurement.visitors - previous.visitors;
       conclusion.textContent = difference === 0 ? "Het aantal bezoeken is gelijk aan de vorige maand." : `Het aantal bezoeken is ${difference > 0 ? "gestegen" : "gedaald"} met ${formatNumber(Math.abs(difference))} ten opzichte van de vorige maand.`;
@@ -332,10 +376,36 @@
     }).join("");
   }
 
+  function renderEmptyReport() {
+    let state = getElement("rapportage-empty-state");
+
+    if (!state) {
+      state = document.createElement("section");
+      state.id = "rapportage-empty-state";
+      state.setAttribute("role", "status");
+      state.className = "admin-card";
+      state.textContent =
+        "Er zijn nog geen werkelijke rapportagemetingen beschikbaar.";
+
+      document.querySelector("main")?.prepend(state);
+    }
+
+    state.hidden = false;
+  }
+
   function renderReport() {
     hideError();
     const measurements = getSelectedMeasurements();
     const latestMeasurement = latest(measurements);
+
+    if (!latestMeasurement) {
+      renderEmptyReport();
+      return;
+    }
+
+    const emptyState = getElement("rapportage-empty-state");
+    if (emptyState) emptyState.hidden = true;
+
     renderMeta(latestMeasurement, measurements);
     renderStatus(measurements, latestMeasurement);
     renderVisitorsKpi(measurements, latestMeasurement);
@@ -358,10 +428,33 @@
   }
 
   async function loadReportData() {
-    const response = await fetch(DATA_URL, { cache: "no-store" });
-    if (!response.ok) throw new Error(`Het rapportagebestand kon niet worden geladen (${response.status}).`);
-    return validateData(await response.json());
+    const session = await window.authHelpers.getCurrentSession();
+
+    if (!session?.access_token) {
+      throw new Error("Geen geldige gebruikerssessie.");
+    }
+
+    const profile = await window.authHelpers.getCurrentProfile();
+
+    if (!profile ||
+        profile.status !== "active" ||
+        !["admin", "contentmanager"].includes(profile.role)) {
+      throw new Error("Onvoldoende rapportagerechten.");
+    }
+
+    const client = window.authHelpers.ensureSupabaseClient();
+
+    const { data, error } = await client.rpc(
+      "get_website_report"
+    );
+
+    if (error) {
+      throw new Error("Rapportage niet beschikbaar.");
+    }
+
+    return validateData(data);
   }
+
 
   function bindFilters() {
     const select = getElement("rapportage-periode");

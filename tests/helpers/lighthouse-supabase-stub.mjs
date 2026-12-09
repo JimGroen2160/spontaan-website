@@ -63,6 +63,7 @@ export function createSyntheticState(page) {
   const session =
     page.pageClass === 'protected'
       ? {
+          access_token: 'lighthouse-synthetic-token',
           user: {
             id: currentProfile.auth_user_id,
           },
@@ -413,6 +414,42 @@ export function createSyntheticSupabaseClient(initialState) {
         kind: 'rpc',
         name,
       });
+
+      if (name === 'get_website_report') {
+        if (
+          state.pageKey !== 'admin-report' ||
+          !state.session?.access_token ||
+          state.currentProfile?.status !== 'active' ||
+          !['admin', 'contentmanager'].includes(
+            state.currentProfile?.role
+          )
+        ) {
+          return {
+            data: null,
+            error: {
+              message: 'Onvoldoende rapportagerechten',
+            },
+          };
+        }
+
+        return {
+          data: {
+            source: 'synthetic-lighthouse',
+            updatedAt: '2026-12-08T12:00:00Z',
+            measurements: [
+              {
+                period: '2026-12',
+                visitors: 125,
+                performance: 92,
+                accessibility: 96,
+                bestPractices: 95,
+                seo: 94,
+              },
+            ],
+          },
+          error: null,
+        };
+      }
 
       if (name === 'get_member_directory') {
         return {
