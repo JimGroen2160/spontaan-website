@@ -90,7 +90,7 @@
           throw new Error(`Ongeldige score voor ${metric} in ${measurement.period}`);
         }
       });
-      if (typeof measurement.visitors !== "number" || measurement.visitors < 0) {
+      if (measurement.visitors !== null && (!Number.isSafeInteger(measurement.visitors) || measurement.visitors < 0)) {
         throw new Error(`Ongeldig bezoekersaantal in ${measurement.period}`);
       }
     });
@@ -110,7 +110,7 @@
   }
 
   function formatNumber(value) {
-    return new Intl.NumberFormat("nl-NL").format(value);
+    return value === null || value === undefined ? "\u2013" : new Intl.NumberFormat("nl-NL").format(value);
   }
 
   function formatSignedPercent(value) {
@@ -199,20 +199,58 @@
   }
 
   function renderVisitorsKpi(measurements, latestMeasurement) {
-    const total = measurements.reduce((sum, measurement) => sum + measurement.visitors, 0);
-    getElement("rapportage-bezoekers-kpi").textContent = formatNumber(total);
-    const previous = findMeasurement(previousPeriod(latestMeasurement.period));
-    const comparison = getElement("rapportage-bezoekers-kpi-vergelijking");
-    if (!previous) {
-      comparison.textContent = "Geen vergelijking met de vorige maand beschikbaar.";
+    const measured = measurements.filter(
+      (measurement) => Number.isSafeInteger(measurement.visitors)
+    );
+
+    const total = measured.length
+      ? measured.reduce((sum, measurement) => sum + measurement.visitors, 0)
+      : null;
+
+    getElement("rapportage-bezoekers-kpi").textContent =
+      formatNumber(total);
+
+    const previous = findMeasurement(
+      previousPeriod(latestMeasurement.period)
+    );
+
+    const comparison = getElement(
+      "rapportage-bezoekers-kpi-vergelijking"
+    );
+
+    delete comparison.dataset.direction;
+
+    if (!previous ||
+        !Number.isSafeInteger(previous.visitors) ||
+        !Number.isSafeInteger(latestMeasurement.visitors)) {
+      comparison.textContent =
+        "Geen volledige vergelijking beschikbaar.";
       return;
     }
-    const difference = latestMeasurement.visitors - previous.visitors;
-    const percent = previous.visitors === 0 ? 0 : (difference / previous.visitors) * 100;
-    comparison.textContent = difference === 0
-      ? "Gelijk aan de vorige maand."
-      : `${formatNumber(Math.abs(difference))} ${difference > 0 ? "meer" : "minder"} dan de vorige maand (${formatSignedPercent(percent)}).`;
-    comparison.dataset.direction = difference > 0 ? "up" : difference < 0 ? "down" : "equal";
+
+    const difference =
+      latestMeasurement.visitors - previous.visitors;
+
+    if (difference === 0) {
+      comparison.textContent =
+        "Gelijk aan de vorige maand.";
+      comparison.dataset.direction = "equal";
+      return;
+    }
+
+    const percent = previous.visitors > 0
+      ? " (" + formatSignedPercent(
+          difference / previous.visitors * 100
+        ) + ")"
+      : "";
+
+    comparison.textContent =
+      formatNumber(Math.abs(difference)) +
+      (difference > 0 ? " meer" : " minder") +
+      " dan de vorige maand" + percent + ".";
+
+    comparison.dataset.direction =
+      difference > 0 ? "up" : "down";
   }
 
   function renderVisitorsChart(measurements, latestMeasurement) {
@@ -223,7 +261,7 @@
     const padding = { left: 48, right: 16, top: 30, bottom: 52 };
     const graphWidth = width - padding.left - padding.right;
     const graphHeight = height - padding.top - padding.bottom;
-    const maxValue = Math.max(...measurements.map((m) => m.visitors), 1);
+    const maxValue = Math.max(...measurements.filter((m) => Number.isSafeInteger(m.visitors)).map((m) => m.visitors), 1);
     const step = graphWidth / measurements.length;
     const barWidth = Math.min(34, step * 0.68);
 
@@ -235,6 +273,10 @@
 
     const bars = measurements.map((measurement, index) => {
       const x = padding.left + index * step + (step - barWidth) / 2;
+      if (!Number.isSafeInteger(measurement.visitors)) {
+        return `<g data-period="${measurement.period}"><text x="${x + barWidth / 2}" y="${padding.top + graphHeight - 8}" text-anchor="middle" class="rapportage-grafiek-datalabel">\u2013</text><text x="${x + barWidth / 2}" y="${height - 20}" text-anchor="middle" class="rapportage-grafiek-aslabel">${shortPeriod(measurement.period)}</text></g>`;
+      }
+
       const barHeight = (measurement.visitors / maxValue) * graphHeight;
       const y = padding.top + graphHeight - barHeight;
       return `<g data-period="${measurement.period}"><text x="${x + barWidth / 2}" y="${Math.max(14, y - 7)}" text-anchor="middle" class="rapportage-grafiek-datalabel">${formatNumber(measurement.visitors)}</text><rect class="rapportage-bezoekers-balk" x="${x}" y="${y}" width="${barWidth}" height="${barHeight}" rx="4"><title>${formatPeriod(measurement.period)}: ${formatNumber(measurement.visitors)} bezoeken</title></rect><text x="${x + barWidth / 2}" y="${height - 20}" text-anchor="middle" class="rapportage-grafiek-aslabel">${shortPeriod(measurement.period)}</text></g>`;
@@ -244,8 +286,10 @@
     container.innerHTML = `<svg viewBox="0 0 ${width} ${height}" aria-hidden="true" focusable="false">${grid}${bars}</svg>`;
 
     const previous = findMeasurement(previousPeriod(latestMeasurement.period));
-    if (!previous) {
-      conclusion.textContent = "Geen vergelijking met de vorige maand beschikbaar.";
+    if (!previous ||
+        !Number.isSafeInteger(previous.visitors) ||
+        !Number.isSafeInteger(latestMeasurement.visitors)) {
+      conclusion.textContent = "Geen volledige vergelijking beschikbaar.";
     } else {
       const difference = latestMeasurement.visitors - previous.visitors;
       conclusion.textContent = difference === 0 ? "Het aantal bezoeken is gelijk aan de vorige maand." : `Het aantal bezoeken is ${difference > 0 ? "gestegen" : "gedaald"} met ${formatNumber(Math.abs(difference))} ten opzichte van de vorige maand.`;
@@ -398,58 +442,17 @@
       throw new Error("Onvoldoende rapportagerechten.");
     }
 
-    const configResponse = await fetch(
-      "../js/runtime-config.js",
-      { cache: "no-store" }
+    const client = window.authHelpers.ensureSupabaseClient();
+
+    const { data, error } = await client.rpc(
+      "get_website_report"
     );
 
-    if (!configResponse.ok) {
-      throw new Error("Configuratie niet beschikbaar.");
-    }
-
-    const config = await configResponse.text();
-
-    const projectUrls = [...new Set(
-      config.match(/https:\/\/[a-z0-9]+\.supabase\.co/g) || []
-    )];
-
-    if (projectUrls.length !== 1) {
-      throw new Error("Rapportageomgeving niet eenduidig.");
-    }
-
-    const projectUrl = projectUrls[0];
-
-    if (!config.includes(projectUrl)) {
-      throw new Error("Onjuiste rapportageomgeving.");
-    }
-
-    const keys = [...new Set(
-      config.match(/sb_publishable_[A-Za-z0-9_-]+/g) || []
-    )];
-
-    if (keys.length !== 1) {
-      throw new Error("Publieke projectsleutel ontbreekt.");
-    }
-
-    const response = await fetch(
-      projectUrl + "/rest/v1/rpc/get_website_report",
-      {
-        method: "POST",
-        headers: {
-          apikey: keys[0],
-          Authorization: "Bearer " + session.access_token,
-          "Content-Type": "application/json"
-        },
-        body: "{}",
-        cache: "no-store"
-      }
-    );
-
-    if (!response.ok) {
+    if (error) {
       throw new Error("Rapportage niet beschikbaar.");
     }
 
-    return validateData(await response.json());
+    return validateData(data);
   }
 
 

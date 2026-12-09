@@ -97,7 +97,7 @@ const tracker = read("js/website-visits.js");
 const endpoint = read("api/website-visit.js");
 
 test("Rapportage leest beveiligde databasegegevens", () => {
-  assert.match(report, /rpc\/get_website_report/);
+  assert.match(report, /client\.rpc\s*\(\s*["']get_website_report["']\s*\)/);
   assert.match(reportingMigration, /is_current_user_manager\(\)/);
 });
 
@@ -123,7 +123,10 @@ test("Anonieme databasewrites zijn geblokkeerd", () => {
 test("Bezoekregistratie gebruikt serverendpoint", () => {
   assert.match(tracker, /\/api\/website-visit/);
   assert.doesNotMatch(tracker, /sb_secret_/);
-  assert.match(endpoint, /SPONTAAN_REPORTING_KEY/);
+  assert.match(endpoint, /SPONTAAN_VISIT_TOKEN/);
+  assert.match(endpoint, /SPONTAAN_REPORTING_PUBLIC_KEY/);
+  assert.doesNotMatch(endpoint, /sb_secret_|SPONTAAN_REPORTING_KEY/);
+  assert.match(endpoint, /rpc\/submit_website_visit/);
 });
 
 test("Bezoekregistratie gebruikt geen permanente browseridentificatie", () => {
@@ -212,5 +215,59 @@ test("Rapportage heeft geen hardcoded productiedatabase", () => {
   assert.doesNotMatch(
     report,
     /wqtpngqematpnswetxxj/
+  );
+});
+test("Rapportagetokens zijn gescheiden en standaard gesloten", () => {
+  const store = read("scripts/store-production-lighthouse.mjs");
+
+  assert.match(store, /SPONTAAN_LIGHTHOUSE_TOKEN/);
+  assert.doesNotMatch(store, /sb_secret_|SPONTAAN_REPORTING_KEY/);
+
+  assert.match(
+    reportingMigration,
+    /valid_token\(\s*'visits', p_token/
+  );
+
+  assert.match(
+    reportingMigration,
+    /valid_token\(\s*'lighthouse', p_token/
+  );
+
+  assert.match(
+    reportingMigration,
+    /sha256\(convert_to\(p_token, 'UTF8'\)\)/
+  );
+
+  assert.doesNotMatch(
+    reportingMigration,
+    /insert into spontaan_reporting_private\.credentials/i
+  );
+});
+
+test("Bezoekersbegrenzing vindt centraal plaats", () => {
+  assert.match(
+    reportingMigration,
+    /visit_limit\.accepted < 120/
+  );
+});
+
+test("Lighthouse gebruikt uitsluitend de beperkte RPC", () => {
+  const store = read("scripts/store-production-lighthouse.mjs");
+
+  assert.match(store, /rpc\/submit_website_quality/);
+  assert.doesNotMatch(
+    store,
+    /rest\/v1\/website_quality_measurements/
+  );
+});
+
+test("Productiemetingen starten uitsluitend vanaf main", () => {
+  const workflow = read(
+    ".github/workflows/production-lighthouse.yml"
+  );
+
+  assert.match(
+    workflow,
+    /if: github\.ref == 'refs\/heads\/main'/
   );
 });

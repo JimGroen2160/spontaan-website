@@ -3,10 +3,12 @@ import fs from "node:fs";
 const project =
   "https://wqtpngqematpnswetxxj.supabase.co";
 
-const secret = process.env.SPONTAAN_REPORTING_KEY;
+const key = process.env.SPONTAAN_REPORTING_PUBLIC_KEY;
+const token = process.env.SPONTAAN_LIGHTHOUSE_TOKEN;
 
-if (!secret || !secret.startsWith("sb_secret_")) {
-  throw new Error("Productiesleutel ontbreekt.");
+if (!key || !key.startsWith("sb_publishable_") ||
+    !token || !/^[0-9a-f]{64}$/.test(token)) {
+  throw new Error("Rapportageconfiguratie ontbreekt.");
 }
 
 const reportPath = process.argv[2];
@@ -78,15 +80,22 @@ const row = {
 
 const response = await fetch(
   project +
-    "/rest/v1/website_quality_measurements?on_conflict=day",
+    "/rest/v1/rpc/submit_website_quality",
   {
     method: "POST",
     headers: {
-      apikey: secret,
-      "Content-Type": "application/json",
-      Prefer: "resolution=merge-duplicates,return=minimal"
+      apikey: key,
+      "Content-Type": "application/json"
+
     },
-    body: JSON.stringify(row)
+    body: JSON.stringify({
+      p_token: token,
+      p_measured_at: row.measured_at,
+      p_performance: row.performance,
+      p_accessibility: row.accessibility,
+      p_best_practices: row.best_practices,
+      p_seo: row.seo
+    })
   }
 );
 

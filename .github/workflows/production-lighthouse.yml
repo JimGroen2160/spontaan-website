@@ -14,6 +14,7 @@ concurrency:
 
 jobs:
   measure-production:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -61,7 +62,8 @@ jobs:
 
       - name: Store production measurement
         env:
-          SPONTAAN_REPORTING_KEY: ${{ secrets.SPONTAAN_REPORTING_KEY }}
+          SPONTAAN_REPORTING_PUBLIC_KEY: ${{ secrets.SPONTAAN_REPORTING_PUBLIC_KEY }}
+          SPONTAAN_LIGHTHOUSE_TOKEN: ${{ secrets.SPONTAAN_LIGHTHOUSE_TOKEN }}
         run: >
           node scripts/store-production-lighthouse.mjs
           test-output/production-lighthouse/report.json

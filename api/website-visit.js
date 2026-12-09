@@ -1,4 +1,7 @@
-const buckets = new Map();
+const allowedOrigins = [
+  "https://spontaan-angerlo.nl",
+  "https://www.spontaan-angerlo.nl"
+];
 
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -7,12 +10,13 @@ module.exports = async function handler(req, res) {
     return res.status(405).end();
   }
 
-  const allowedOrigins = [
-    "https://spontaan-angerlo.nl",
-    "https://www.spontaan-angerlo.nl"
-  ];
-
   if (!allowedOrigins.includes(req.headers.origin)) {
+    return res.status(403).end();
+  }
+
+  const site = req.headers["sec-fetch-site"];
+
+  if (site !== "same-origin") {
     return res.status(403).end();
   }
 
@@ -22,46 +26,35 @@ module.exports = async function handler(req, res) {
     return res.status(204).end();
   }
 
-  const now = Date.now();
+  const key = process.env.SPONTAAN_REPORTING_PUBLIC_KEY;
+  const token = process.env.SPONTAAN_VISIT_TOKEN;
 
-  for (const [key, value] of buckets) {
-    if (value.expires <= now) buckets.delete(key);
-  }
-
-  const key = "instance";
-  const limit = buckets.get(key) || {
-    count: 0,
-    expires: now + 60000
-  };
-
-  if (limit.count >= 120) {
-    return res.status(429).end();
-  }
-
-  limit.count++;
-  buckets.set(key, limit);
-
-  const secret = process.env.SPONTAAN_REPORTING_KEY;
-
-  if (!secret || !secret.startsWith("sb_secret_")) {
+  if (!key || !key.startsWith("sb_publishable_") ||
+      !token || !/^[0-9a-f]{64}$/.test(token)) {
     return res.status(503).end();
   }
 
   try {
     const response = await fetch(
-      "https://wqtpngqematpnswetxxj.supabase.co/rest/v1/rpc/record_website_visit",
+      "https://wqtpngqematpnswetxxj.supabase.co/rest/v1/rpc/submit_website_visit",
       {
         method: "POST",
         headers: {
-          apikey: secret,
+          apikey: key,
           "Content-Type": "application/json"
         },
-        body: "{}"
+        body: JSON.stringify({ p_token: token }),
+        signal: AbortSignal.timeout(5000)
       }
     );
 
-    return res.status(response.ok ? 204 : 503).end();
+    if (!response.ok) return res.status(503).end();
 
+    const accepted = await response.json();
+
+    return res.status(
+      accepted === true ? 204 : 429
+    ).end();
   } catch {
     return res.status(503).end();
   }
