@@ -43,6 +43,10 @@ function load() {
         init, getStatus, validateData,
         renderVisitorsKpi,
         renderVisitorsChart,
+        renderTrendSummary,
+        renderTrend,
+        renderStatus,
+        renderMeta,
         formatNumber,
         setData(data) {
           rapportageData = validateData(data);
@@ -212,4 +216,83 @@ test("Rapportage gebruikt de bestaande Supabase-client", () => {
 
   assert.ok(source.includes('client.rpc('));
   assert.ok(!source.includes("const configResponse"));
+});
+test("Een enkele meting bewijst geen trend of dip", () => {
+  const { api, elements } = load();
+  const rows = [{
+    ...measurement("2026-12", 2),
+    performance: 72,
+    accessibility: 100,
+    bestPractices: 96,
+    seo: 91
+  }];
+
+  api.renderTrendSummary(rows);
+
+  const text = elements.get("rapportage-trend-samenvatting-lijst").innerHTML;
+
+  assert.match(text, /onvoldoende gegevens voor een trend/);
+  assert.match(text, /72/);
+  assert.ok(!/dip|blijft/i.test(text));
+});
+
+test("Trend vergelijkt werkelijke beschikbare meetperioden", () => {
+  const { api, elements } = load();
+
+  api.renderTrendSummary([
+    {...measurement("2026-12", 2), performance: 72},
+    {...measurement("2027-01", 4), performance: 92}
+  ]);
+
+  const text = elements.get("rapportage-trend-samenvatting-lijst").innerHTML;
+  assert.match(text, /20 punten hoger/);
+});
+
+test("Enkele meetperiode heeft duidelijke grafiektoelichting", () => {
+  const { api, elements } = load();
+
+  api.renderTrend([
+    {...measurement("2026-12", 2), performance: 72}
+  ]);
+
+  assert.match(
+    elements.get("rapportage-trendgrafiek").innerHTML,
+    /Een trend kan nog niet worden vastgesteld/
+  );
+});
+
+test("Algemene status benoemt alleen afwijkende indicatoren", () => {
+  const { api, elements } = load();
+
+  const row = {
+    ...measurement("2026-12", 2),
+    performance: 72,
+    accessibility: 100,
+    bestPractices: 96,
+    seo: 91
+  };
+
+  api.renderStatus([row], row);
+
+  const text = elements.get("rapportage-status-uitleg").textContent;
+  assert.match(text, /3 van de 4/);
+  assert.match(text, /Aandacht nodig voor: Snelheid/);
+});
+
+test("Ophaaltijd wordt niet gepresenteerd als meettijd", () => {
+  const { api, elements } = load();
+
+  const row = measurement("2026-12", 2);
+
+  api.setData({
+    updatedAt: "2026-12-09T10:23:00Z",
+    measurements: [row]
+  });
+
+  api.renderMeta(row, [row]);
+
+  assert.match(
+    elements.get("rapportage-laatste-meting").textContent,
+    /Rapportage opgehaald op/
+  );
 });
