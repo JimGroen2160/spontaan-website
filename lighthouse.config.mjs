@@ -195,7 +195,7 @@ export const LIGHTHOUSE_PAGES = Object.freeze([
     readiness: Object.freeze({
       selector: '#rapportage-content:not([hidden])',
       requiredTables: Object.freeze(['profiles']),
-      requiredRpcs: Object.freeze([]),
+      requiredRpcs: Object.freeze(['get_website_report']),
       loadedTextSelector: '#rapportage-status-title',
       forbiddenLoadedText: 'wordt geladen',
     }),
