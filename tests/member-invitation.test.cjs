@@ -1,0 +1,279 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+
+const source = fs.readFileSync(
+  "leden/activeren.js", "utf8"
+);
+
+function setup(options = {}) {
+  const elements = new Map();
+  const calls = [];
+  let destination = null;
+
+  const profile = {
+    auth_user_id: "invited",
+    role: options.role || "member",
+    status: options.status || "pending"
+  };
+
+  function element(id) {
+    if (!elements.has(id)) {
+      elements.set(id, {
+        value: "",
+        textContent: "",
+        hidden: true,
+        disabled: false,
+        listeners: {},
+        addEventListener(name, fn) {
+          this.listeners[name] = fn;
+        }
+      });
+    }
+
+    return elements.get(id);
+  }
+
+  const user = {
+    id: "invited",
+    email: "lid@example.invalid"
+  };
+
+  const session = {
+    user,
+    access_token: "synthetic-access",
+    refresh_token: "synthetic-refresh"
+  };
+
+  const client = {
+    auth: {
+      async verifyOtp() {
+        calls.push("verify");
+
+        if (options.expired) {
+          return { error: { message: "expired" } };
+        }
+
+        return { data: { user, session } };
+      },
+
+      async getUser() {
+        return {
+          data: {
+            user: options.wrongIdentity
+              ? { id: "other" }
+              : user
+          }
+        };
+      },
+
+      async updateUser() {
+        calls.push("password");
+
+        return options.passwordError
+          ? { error: { message: "password" } }
+          : { data: { user } };
+      },
+
+      async getSession() {
+        return { data: { session } };
+      }
+    },
+
+    from() {
+      return {
+        select() { return this; },
+        eq() { return this; },
+        async single() {
+          return { data: { ...profile } };
+        }
+      };
+    },
+
+    async rpc(name) {
+      assert.equal(name, "activate_current_user_profile");
+
+      calls.push("activate");
+
+      profile.status = "active";
+
+      return { data: { ...profile } };
+    }
+  };
+
+  const context = {
+    URLSearchParams,
+
+    location: {
+      hash: options.hash ??
+        "#token_hash=test&type=invite&email=lid%40example.invalid",
+
+      pathname: "/leden/activeren.html",
+
+      replace(value) {
+        destination = value;
+      }
+    },
+
+    history: {
+      replaceState() {}
+    },
+
+    document: {
+      getElementById: element,
+
+      createElement() {
+        return {};
+      },
+
+      head: {
+        appendChild(script) {
+          script.onload();
+        }
+      }
+    },
+
+    window: {
+      supabase: {
+        createClient(url, key, settings) {
+          assert.equal(settings.auth.persistSession, false);
+          return client;
+        }
+      },
+
+      authHelpers: {
+        supabaseUrl: "https://example.invalid",
+        supabaseKey: "synthetic",
+
+        ensureSupabaseClient() {
+          return {
+            auth: {
+              async setSession() {
+                calls.push("login");
+                return { data: { user, session } };
+              }
+            }
+          };
+        }
+      }
+    },
+
+    sessionStorage: {
+      setItem() {}
+    }
+  };
+
+  vm.runInNewContext(source, context);
+
+  async function submit(
+    password = "Een lange testzin",
+    confirmation = password
+  ) {
+    element("activation-password").value = password;
+    element("activation-confirmation").value = confirmation;
+
+    await element("activation-form")
+      .listeners.submit({ preventDefault() {} });
+  }
+
+  return {
+    calls,
+    element,
+    submit,
+    destination: () => destination
+  };
+}
+
+for (const role of ["member", "contentmanager", "admin"]) {
+  test("Uitnodigingsactivering: " + role, async () => {
+    const s = setup({ role });
+
+    assert.equal(s.calls.length, 0);
+
+    await s.submit();
+
+    assert.deepEqual(s.calls, [
+      "verify", "password", "activate", "login"
+    ]);
+
+    assert.equal(s.destination(), "dashboard.html");
+  });
+}
+
+test("Ongeldige link start geen activering", () => {
+  const s = setup({ hash: "" });
+
+  assert.equal(s.element("activation-form").hidden, true);
+  assert.equal(s.calls.length, 0);
+});
+
+test("Verlopen link wijzigt geen wachtwoord", async () => {
+  const s = setup({ expired: true });
+
+  await s.submit();
+
+  assert.deepEqual(s.calls, ["verify"]);
+  assert.equal(s.destination(), null);
+});
+
+test("Verschillende wachtwoorden worden geweigerd", async () => {
+  const s = setup();
+
+  await s.submit("Een lange testzin", "Andere testzin");
+
+  assert.equal(s.calls.length, 0);
+});
+
+test("Te kort wachtwoord wordt geweigerd", async () => {
+  const s = setup();
+
+  await s.submit("Kort");
+
+  assert.equal(s.calls.length, 0);
+});
+
+test("Verkeerde identiteit kan niets wijzigen", async () => {
+  const s = setup({ wrongIdentity: true });
+
+  await s.submit();
+
+  assert.deepEqual(s.calls, ["verify"]);
+  assert.equal(s.destination(), null);
+});
+
+test("Inactief profiel blijft beschermd", async () => {
+  const s = setup({ status: "inactive" });
+
+  await s.submit();
+
+  assert.deepEqual(s.calls, ["verify"]);
+});
+
+test("Actief profiel krijgt geen nieuw wachtwoord", async () => {
+  const s = setup({ status: "active" });
+
+  await s.submit();
+
+  assert.deepEqual(s.calls, ["verify"]);
+});
+
+test("Mislukte wachtwoordinstelling activeert niet", async () => {
+  const s = setup({ passwordError: true });
+
+  await s.submit();
+
+  assert.deepEqual(s.calls, ["verify", "password"]);
+  assert.equal(s.destination(), null);
+});
+
+test("Persoonlijke uitnodiging bevat juiste instructies", () => {
+  const html = fs.readFileSync(
+    "supabase/templates/invite.html", "utf8"
+  );
+
+  assert.ok(html.includes("{{ .Data.full_name }}"));
+  assert.ok(html.includes("{{ .TokenHash }}"));
+  assert.ok(html.includes("Activeer mijn account"));
+  assert.ok(html.includes("Je hoeft hiervoor nog niet in te loggen"));
+});
