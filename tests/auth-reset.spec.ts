@@ -127,6 +127,49 @@ test.describe('Auth reset flow', () => {
     await expect(page.locator('#message')).toHaveText('De wachtwoorden komen niet overeen.');
   });
 
+  test('reset wachtwoord toont vooraf de minimale wachtwoordlengte', async ({ page }) => {
+    await page.goto('/leden/reset-wachtwoord.html');
+
+    await expect(page.locator('#password-hint')).toBeVisible();
+    await expect(page.locator('#password-hint')).toHaveText('Minimaal 15 tekens.');
+    await expect(page.locator('#message')).toBeHidden();
+  });
+
+  test('reset wachtwoord weigert 14 tekens met waarschuwing binnen formulier', async ({ page }) => {
+    await page.goto('/leden/reset-wachtwoord.html');
+
+    let updateRequests = 0;
+
+    await page.route('**/auth/v1/user**', async (route) => {
+      if (route.request().method() === 'PUT') {
+        updateRequests++;
+      }
+      await route.abort();
+    });
+
+    await page.fill('#new-password', '12345678901234');
+    await page.fill('#confirm-password', '12345678901234');
+
+    await page.getByRole('button', { name: 'Opslaan' }).click();
+
+    const message = page.locator('#reset-password-form #message');
+
+    await expect(message).toBeVisible();
+    await expect(message).toHaveText(
+      'Het wachtwoord moet minimaal 15 tekens bevatten.'
+    );
+    await expect(message).toHaveCSS(
+      'background-color',
+      'rgb(255, 244, 229)'
+    );
+    await expect(message).toHaveCSS(
+      'color',
+      'rgb(122, 69, 0)'
+    );
+
+    expect(updateRequests).toBe(0);
+  });
+
   test('reset wachtwoord pagina toont nette melding bij ontbrekende of verlopen sessie', async ({ page }) => {
     await page.goto('/leden/reset-wachtwoord.html');
 
