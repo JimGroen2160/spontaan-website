@@ -31,8 +31,20 @@
     return data;
   }
 
+  const instruction =
+    document.getElementById("instruction");
+
   function showMessage(text) {
     message.textContent = text;
+    message.hidden = !text;
+  }
+
+  function showInvalidInvitation(text) {
+    form.hidden = true;
+    instruction.hidden = true;
+    password.value = "";
+    confirmation.value = "";
+    showMessage(text);
   }
 
   function loadScript(src) {
@@ -46,11 +58,10 @@
   }
 
   if (!tokenHash || params.get("type") !== "invite") {
-    form.hidden = true;
-    document.getElementById("instruction").hidden = true;
-    showMessage(
-      "Deze uitnodiging is niet geldig. " +
-      "Vraag de beheerder om een nieuwe uitnodiging."
+    showInvalidInvitation(
+      !location.hash && !params.toString()
+        ? "Je hebt een uitnodiging nodig om je account te activeren."
+        : "Deze uitnodiging is niet geldig."
     );
     return;
   }
@@ -58,6 +69,7 @@
   document.getElementById("activation-email").value =
     params.get("email") || "";
 
+  instruction.hidden = false;
   form.hidden = false;
   showMessage("");
 
@@ -117,11 +129,28 @@
           type: "invite"
         });
 
-        if (error || !data.session || !data.user?.id) {
-          showMessage(
-            "Deze uitnodiging is verlopen of al gebruikt. " +
-            "Vraag de beheerder om een nieuwe uitnodiging " +
-            "of ga naar inloggen."
+        if (error) {
+          if (
+            error.code === "otp_expired" ||
+            error.code === "validation_failed" ||
+            error.status === 403 ||
+            error.message === "expired"
+          ) {
+            showInvalidInvitation(
+              "Deze uitnodiging is ongeldig, verlopen of al gebruikt."
+            );
+          } else {
+            showMessage(
+              "De uitnodiging kon niet worden gecontroleerd. " +
+              "Probeer het opnieuw."
+            );
+          }
+          return;
+        }
+
+        if (!data?.session || !data.user?.id) {
+          showInvalidInvitation(
+            "Deze uitnodiging is niet geldig."
           );
           return;
         }
@@ -217,7 +246,7 @@
     } catch {
       showMessage(
         "Het activeren is nog niet gelukt. " +
-        "Probeer opnieuw of neem contact op met de beheerder."
+        "Probeer het opnieuw."
       );
     } finally {
       button.disabled = false;

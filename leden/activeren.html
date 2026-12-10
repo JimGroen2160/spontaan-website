@@ -13,6 +13,20 @@
     #instruction[hidden] {
       display: none !important;
     }
+      #activation-message[hidden],
+    #activation-help[hidden] {
+      display: none !important;
+    }
+
+    #activation-message:not([hidden]) {
+      background: #fff4e5;
+      color: #78350f;
+      border-left: 4px solid #d97706;
+      border-radius: 8px;
+      padding: 16px;
+      margin: 20px 0;
+      font-weight: 500;
+    }
   </style>
 </head>
 <body>
@@ -25,7 +39,7 @@
 
   <h1>Welkom bij Spontaan!</h1>
 
-  <p id="instruction">
+  <p id="instruction" hidden>
     Kies je eigen wachtwoord.
     Hiermee kun je voortaan inloggen bij Leden.
   </p>
@@ -80,7 +94,7 @@
 
   </form>
 
-  <p id="activation-message"
+  <p id="activation-message" hidden
      role="status"
      aria-live="polite">
     Uitnodiging controleren...
@@ -91,7 +105,7 @@
     <a href="login.html">Ga naar inloggen</a>
   </p>
 
-  <p>
+  <p id="activation-help">
     Lukt het niet? Neem contact op met de <a href="mailto:jim.groen14@gmail.com?subject=Hulp%20bij%20accountactivering%20Spontaan" style="color:#51198a;font-weight:700;text-decoration:underline">Beheerder</a>.
   </p>
 
