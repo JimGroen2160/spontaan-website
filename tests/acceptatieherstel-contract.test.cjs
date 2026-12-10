@@ -78,3 +78,47 @@ test("activation retains both 15-character password fields", () => {
   ) || [];
   assert.ok(matches.length >= 2);
 });
+
+test("recovery email retains the proven confirmation URL", () => {
+  const html = fs.readFileSync(
+    path.join(root, "supabase/templates/recovery.html"),
+    "utf8"
+  );
+  assert.ok(html.includes('href="{{ .ConfirmationURL }}"'));
+  assert.ok(!html.includes("{{ .TokenHash }}"));
+  assert.ok(html.includes('lang="nl"'));
+});
+
+test("recovery email follows Spontaan branding", () => {
+  const html = fs.readFileSync(
+    path.join(root, "supabase/templates/recovery.html"),
+    "utf8"
+  );
+  for (const value of [
+    "spontaan-logo.png",
+    "background:#51198a",
+    "Stel mijn nieuwe wachtwoord in",
+    "minimaal 15 tekens",
+    "1 uur geldig",
+    "font-weight:700",
+    "text-decoration:underline",
+    ">Beheerder</a>",
+    "Dan kun je deze e-mail negeren."
+  ]) {
+    assert.ok(html.includes(value), value);
+  }
+});
+
+test("reset password guidance and warning placement", () => {
+  assert.ok(resetSource.includes('id="password-hint"'));
+  assert.ok(resetSource.includes("Minimaal 15 tekens."));
+  assert.ok(resetSource.includes("#fff4e5"));
+  assert.ok(resetSource.includes('aria-live="polite"'));
+
+  const form = resetSource.match(
+    /<form id="reset-password-form"[\s\S]*?<\/form>/
+  );
+
+  assert.ok(form);
+  assert.ok(form[0].includes('id="message"'));
+});
