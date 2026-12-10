@@ -203,7 +203,7 @@ const { data: managerProfile, error: managerProfileError } = await adminClient
       city: normalizeString(rawPayload.city),
       email: normalizeEmail(rawPayload.email),
       email_confirm: normalizeEmail(rawPayload.email_confirm),
-      phone: normalizeString(rawPayload.phone) || null,
+      phone: normalizeString(rawPayload.phone),
     };
 
     const { data: existingProfile, error: existingProfileError } = await adminClient
