@@ -303,3 +303,64 @@ test("Verborgen activeringsformulier blijft onzichtbaar", () => {
 
   assert.equal(s.element("activation-form").hidden, true);
 });
+
+
+test("Rechtstreeks openen toont uitnodiging nodig", () => {
+  const s = setup({ hash: "" });
+
+  assert.equal(s.element("activation-form").hidden, true);
+  assert.equal(s.element("instruction").hidden, true);
+  assert.equal(s.element("activation-message").hidden, false);
+  assert.match(
+    s.element("activation-message").textContent,
+    /Je hebt een uitnodiging nodig/
+  );
+});
+
+test("Ongeldig uitnodigingstype verbergt formulier", () => {
+  const s = setup({
+    hash: "#token_hash=test&type=recovery"
+  });
+
+  assert.equal(s.element("activation-form").hidden, true);
+  assert.match(
+    s.element("activation-message").textContent,
+    /niet geldig/
+  );
+});
+
+test("Geldige linkstructuur toont geen foutmelding", () => {
+  const s = setup();
+
+  assert.equal(s.element("activation-form").hidden, false);
+  assert.equal(s.element("instruction").hidden, false);
+  assert.equal(s.element("activation-message").hidden, true);
+});
+
+test("Verlopen uitnodiging verbergt wachtwoordformulier", async () => {
+  const s = setup({ expired: true });
+
+  await s.submit();
+
+  assert.equal(s.element("activation-form").hidden, true);
+  assert.equal(s.element("instruction").hidden, true);
+  assert.equal(s.element("activation-password").value, "");
+  assert.equal(s.element("activation-confirmation").value, "");
+  assert.match(
+    s.element("activation-message").textContent,
+    /verlopen of al gebruikt/
+  );
+  assert.deepEqual(s.calls, ["verify"]);
+});
+
+test("Bestaand Spontaan-logo en waarschuwingsstijl behouden", () => {
+  const html = fs.readFileSync("leden/activeren.html", "utf8");
+
+  assert.ok(html.includes("../images/spontaan-logo.png"));
+  assert.ok(html.includes("#fff4e5"));
+  assert.ok(html.includes("#activation-message[hidden]"));
+  assert.equal(
+    (html.match(/<img\b/g) || []).length,
+    1
+  );
+});
