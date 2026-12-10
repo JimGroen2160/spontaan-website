@@ -277,3 +277,29 @@ test("Persoonlijke uitnodiging bevat juiste instructies", () => {
   assert.ok(html.includes("Activeer mijn account"));
   assert.ok(html.includes("Je hoeft hiervoor nog niet in te loggen"));
 });
+
+test("Beheerder is een herkenbare aanklikbare contactlink", () => {
+  for (const file of [
+    "leden/activeren.html",
+    "supabase/templates/invite.html"
+  ]) {
+    const html = fs.readFileSync(file, "utf8");
+
+    assert.match(html, /href="mailto:jim\.groen14@gmail\.com\?subject=/);
+    assert.ok(html.includes("color:#51198a"));
+    assert.ok(html.includes("font-weight:700"));
+    assert.ok(html.includes("text-decoration:underline"));
+    assert.ok(html.includes(">Beheerder</a>"));
+  }
+});
+
+test("Verborgen activeringsformulier blijft onzichtbaar", () => {
+  const html = fs.readFileSync("leden/activeren.html", "utf8");
+
+  assert.ok(html.includes("#activation-form[hidden]"));
+  assert.ok(html.includes("display: none !important"));
+
+  const s = setup({ hash: "" });
+
+  assert.equal(s.element("activation-form").hidden, true);
+});

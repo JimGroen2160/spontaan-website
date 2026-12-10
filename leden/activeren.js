@@ -46,6 +46,8 @@
   }
 
   if (!tokenHash || params.get("type") !== "invite") {
+    form.hidden = true;
+    document.getElementById("instruction").hidden = true;
     showMessage(
       "Deze uitnodiging is niet geldig. " +
       "Vraag de beheerder om een nieuwe uitnodiging."
