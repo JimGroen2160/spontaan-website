@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Account activeren | Spontaan</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<main style="max-width:560px;margin:30px auto;padding:20px">
+
+  <img src="../images/spontaan-logo.png"
+       alt="Spontaan Angerlo"
+       style="display:block;width:180px;margin:0 auto 25px">
+
+  <h1>Welkom bij Spontaan!</h1>
+
+  <p id="instruction">
+    Kies je eigen wachtwoord.
+    Hiermee kun je voortaan inloggen bij Leden.
+  </p>
+
+  <form id="activation-form"
+        class="login-form"
+        method="post"
+        hidden>
+
+    <label for="activation-email">E-mailadres</label>
+    <input id="activation-email"
+           type="email"
+           autocomplete="username"
+           readonly>
+
+    <label for="activation-password">
+      Kies een wachtwoord
+    </label>
+
+    <input id="activation-password"
+           type="password"
+           autocomplete="new-password"
+           minlength="15"
+           required
+           aria-describedby="password-help">
+
+    <p id="password-help">
+      Gebruik minimaal 15 tekens.
+      Een lange, makkelijk te onthouden zin mag ook.
+    </p>
+
+    <label for="activation-confirmation">
+      Herhaal je wachtwoord
+    </label>
+
+    <input id="activation-confirmation"
+           type="password"
+           autocomplete="new-password"
+           minlength="15"
+           required>
+
+    <label style="display:flex;align-items:center;gap:8px">
+      <input id="show-password"
+             type="checkbox"
+             style="width:auto">
+      Wachtwoord tonen
+    </label>
+
+    <button id="activate-button" type="submit">
+      Account activeren
+    </button>
+
+  </form>
+
+  <p id="activation-message"
+     role="status"
+     aria-live="polite">
+    Uitnodiging controleren...
+  </p>
+
+  <p>
+    Al een account?
+    <a href="login.html">Ga naar inloggen</a>
+  </p>
+
+  <p>
+    Lukt het niet? Neem contact op met de beheerder.
+  </p>
+
+</main>
+
+<script src="./activeren.js"></script>
+
+</body>
+</html>

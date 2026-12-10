@@ -91,6 +91,7 @@ jobs:
       - name: Run Spontaan activation regression tests
         run: >-
           node --test
+          tests/member-invitation.test.cjs
           tests/reporting-runtime.test.cjs
           tests/spontaan-production-activation.test.mjs
           tests/supabase-workflow-contract.test.mjs

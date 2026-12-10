@@ -113,7 +113,16 @@ window.addEventListener("load", async () => {
     }
 
     console.log("Session en profiel OK");
-    statusEl.innerText = "Je bent succesvol ingelogd.";
+    const activated = sessionStorage.getItem(
+        "spontaan-account-activated"
+      );
+
+      sessionStorage.removeItem("spontaan-account-activated");
+
+      statusEl.innerText =
+        activated === session.user.id
+          ? "Je account is geactiveerd. Welkom bij Spontaan!"
+          : "Je bent succesvol ingelogd.";
 
   } catch (error) {
     console.error("Dashboardfout:", error);

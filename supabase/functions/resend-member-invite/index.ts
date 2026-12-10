@@ -273,6 +273,7 @@ const { data: managerProfile, error: managerProfileError } = await adminClient
 
     const { data: invitedUserData, error: inviteError } =
       await adminClient.auth.admin.inviteUserByEmail(memberProfile.email, {
+        redirectTo: "https://spontaan-angerlo.nl/leden/activeren.html",
         data: {
           full_name: memberProfile.full_name,
         },
