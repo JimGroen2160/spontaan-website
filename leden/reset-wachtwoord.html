@@ -107,9 +107,9 @@ document.addEventListener("DOMContentLoaded", async () => {
       return;
     }
 
-    if (newPassword.length < 8) {
+    if (newPassword.length < 15) {
       messageEl.style.color = "red";
-      messageEl.innerText = "Het wachtwoord moet minimaal 8 tekens bevatten.";
+      messageEl.innerText = "Het wachtwoord moet minimaal 15 tekens bevatten.";
       return;
     }
 

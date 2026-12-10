@@ -130,8 +130,8 @@ test.describe('Auth reset flow', () => {
   test('reset wachtwoord pagina toont nette melding bij ontbrekende of verlopen sessie', async ({ page }) => {
     await page.goto('/leden/reset-wachtwoord.html');
 
-    await page.fill('#new-password', 'testenspontaan');
-    await page.fill('#confirm-password', 'testenspontaan');
+    await page.fill('#new-password', 'Spontaan-Test-Password-2026!');
+    await page.fill('#confirm-password', 'Spontaan-Test-Password-2026!');
 
     await page.getByRole('button', { name: 'Opslaan' }).click();
 
