@@ -106,3 +106,46 @@ De ontvangst van GitHub-notificaties moet bij de eerste
 productie-uitvoering worden vastgesteld.
 
 Er worden geen automatische software-updates uitgevoerd.
+
+## Compacte rapportage en concrete prioriteiten
+
+Beheertermijnen:
+
+- Groen / laag: regulier onderhoud.
+- Geel / middel: beoordeling binnen 30 dagen.
+- Oranje / hoog: beoordeling binnen 7 dagen.
+- Rood / kritiek of urgent: beoordeling binnen 24 uur.
+- Grijs / onbekend: meetgegevens of bewijs aanvullen.
+
+De bronclassificatie van een individuele kwetsbaarheid
+blijft onderscheiden van de onderhoudsprioriteit.
+
+Meerdere medium-meldingen kunnen een hoge gezamenlijke
+onderhoudsprioriteit opleveren. Dit betekent niet dat
+hun afzonderlijke CVSS-classificatie kritiek wordt.
+
+Unieke beveiligingsmeldingen worden gegroepeerd.
+Afgeleide pakketrecords worden apart weergegeven.
+
+Onderzoek 11 december 2026:
+
+- https://github.com/advisories/GHSA-9j36-46c5-8qff
+- https://github.com/advisories/GHSA-2xp8-p559-r942
+- https://github.com/advisories/GHSA-4x64-245j-54h4
+- https://www.sanity.io/docs/studio/upgrade
+- https://www.sanity.io/docs/help/upgrade-packages
+
+Voor css-what is 8.1.0 de bekende herstelversie.
+Een compatibele herstelroute binnen de huidige Studio-keten
+is nog niet aangetoond.
+
+De bekende kwetsbaarheden zijn medium.
+De gezamenlijke onderhoudsprioriteit is hoog.
+Projectspecifieke exploitatie is niet aangetoond.
+
+Nieuwe advisories worden dagelijks automatisch opgehaald
+via npm audit. Niet eerder beoordeelde impact wordt expliciet
+als onbekend weergegeven; er wordt geen impact verzonnen.
+
+De rapportage bevat bronlinks voor verificatie.
+Er worden geen software-updates automatisch uitgevoerd.

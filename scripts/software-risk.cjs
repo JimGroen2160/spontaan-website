@@ -60,7 +60,7 @@ function assessRisk(report, now = Date.now()) {
         "red",
         "Uitstelrisico",
         audit.area + " bevat hoge of kritieke pakketmeldingen.",
-        "Mogelijke ernstige gevolgen voor beveiliging of beschikbaarheid.",
+        "Hoge of kritieke bronclassificatie; projectspecifieke blootstelling vereist directe beoordeling.",
         "Beoordeel blootstelling en herstel met voorrang."
       );
     }
@@ -72,7 +72,7 @@ function assessRisk(report, now = Date.now()) {
         "yellow",
         "Uitstelrisico",
         audit.area + " bevat beveiligingsmeldingen.",
-        "Uitstel kan bekende kwetsbaarheden laten voortbestaan.",
+        "De kwetsbare pakketversies blijven aanwezig totdat herstel is toegepast.",
         "Beoordeel bereikbaarheid, impact en beschikbare oplossingen."
       );
     }
@@ -113,7 +113,7 @@ function assessRisk(report, now = Date.now()) {
           "Updaterisico",
           vulnerability.package +
             " heeft geen aangetoonde eenvoudige herstelroute.",
-          "Een ingrijpende correctie kan afhankelijke software verstoren.",
+          "Compatibiliteit van de herstelversie is niet aangetoond.",
           "Geen geforceerde update; controleer de volledige keten."
         );
       }
@@ -155,7 +155,7 @@ function assessRisk(report, now = Date.now()) {
       "yellow",
       "Uitstelrisico",
       updates.length + " softwareversies wijken af.",
-      "De onderhoudsachterstand kan toenemen.",
+      "De actuele lockfiles wijken af van beschikbare pakketversies.",
       "Bundel reguliere updates in een onderhoudsmoment."
     );
   }
@@ -166,7 +166,7 @@ function assessRisk(report, now = Date.now()) {
       "orange",
       "Updaterisico",
       majorUpdates.length + " major-updates beschikbaar.",
-      "Mogelijke breaking changes en gewijzigde afhankelijkheden.",
+      "Major-versieovergangen vereisen controle van gewijzigde API-contracten en peer dependencies.",
       "Controleer release notes, peer dependencies en regressies."
     );
   }
@@ -194,7 +194,7 @@ function assessRisk(report, now = Date.now()) {
       "orange",
       "Cumulatief risico",
       count + " versieverschillen binnen " + area + ".",
-      "Meerdere wijzigingen kunnen gezamenlijk extra test- en beheerrisico geven.",
+      "Gezamenlijke wijziging vereist een gecombineerde regressiecontrole.",
       "Beoordeel compatibiliteit van deze updates als geheel."
     );
   }
@@ -236,7 +236,7 @@ function assessRisk(report, now = Date.now()) {
       "orange",
       "Afhankelijkheidsrisico",
       related.length + " updates in " + family.name + ".",
-      "Wijzigingen kunnen elkaar technisch of functioneel beïnvloeden.",
+      "Compatibiliteit van deze softwarefamilie is nog niet gezamenlijk gevalideerd.",
       "Controleer deze samenhangende onderdelen gezamenlijk."
     );
   }

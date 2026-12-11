@@ -24,77 +24,180 @@
     });
   }
 
-  function renderRisk(risk, measurementAge) {
+  const view = window.softwareMaintenanceView;
+
+  function priorityCell(row, level) {
+    const cell = addText(
+      row, "td",
+      (view.dots[level] || view.dots.unknown) + " " +
+      (view.labels[level] || view.labels.unknown)
+    );
+
+    cell.style.fontWeight = "700";
+    cell.style.color =
+      view.colors[level] || view.colors.unknown;
+
+    return cell;
+  }
+
+  function renderRisk(risk, measurementAge, audits) {
     const status = element("maintenance-risk-status");
-    const list = element("maintenance-risk-signals");
+    const table = element("maintenance-risk-signals");
 
-    if (!status || !list) return;
+    if (!status || !table) return;
 
-    list.replaceChildren();
+    table.replaceChildren();
 
-    const labels = {
-      green: "Geen actie nodig",
-      yellow: "Monitoren",
-      orange: "Verhoogde onderhoudsprioriteit",
-      red: "Urgente beoordeling",
-      unknown: "Risico onbekend"
-    };
+    const stale = !Number.isFinite(measurementAge) ||
+      measurementAge < -300000 ||
+      measurementAge > 36 * 3600000;
 
-    if (!risk || !Array.isArray(risk.signals)) {
-      status.textContent =
-        "Nog geen risicobeoordeling beschikbaar.";
-      return;
-    }
+    const priority = stale && risk?.priority === "green"
+      ? "unknown" : risk?.priority || "unknown";
 
     status.textContent =
-      labels[risk.priority] || labels.unknown;
+      (view.dots[priority] || view.dots.unknown) + " " +
+      (view.labels[priority] || view.labels.unknown) +
+      " - " +
+      (view.deadlines[priority] || view.deadlines.unknown);
+
+    status.style.color =
+      view.colors[priority] || view.colors.unknown;
 
     status.style.fontWeight = "700";
 
-    const colors = {
-      green: "#166534",
-      yellow: "#854d0e",
-      orange: "#9a3412",
-      red: "#991b1b",
-      unknown: "#4b5563"
-    };
+    const rows = view.riskRows(risk, audits);
 
-    status.style.color =
-      colors[risk.priority] || colors.unknown;
-
-    if (risk.incomplete || risk.stale ||
-        !Number.isFinite(measurementAge) ||
-        measurementAge < -300000 ||
-        measurementAge > 36 * 3600000) {
-      addText(
-        list, "li",
-        "Let op: de beoordeling is mogelijk onvolledig " +
-        "of verouderd."
-      );
+    if (stale) {
+      rows.push({
+        level: "unknown",
+        subject: "Meetdatum",
+        finding: "Laatste meting is niet actueel.",
+        action: "Herstel of herhaal de automatische meting."
+      });
     }
 
-    const order = {
-      red: 4, orange: 3, unknown: 2,
-      yellow: 1, green: 0
-    };
+    for (const item of rows) {
+      const row = document.createElement("tr");
 
-    for (const signal of [...risk.signals].sort(
-      (a, b) => (order[b.level] || 0) -
-        (order[a.level] || 0)
-    )) {
-      const row = document.createElement("li");
-
+      priorityCell(row, item.level);
+      addText(row, "td", item.subject);
+      addText(row, "td", item.finding);
+      addText(row, "td", item.action);
       addText(
-        row, "strong",
-        (labels[signal.level] || labels.unknown) +
-        " - " + signal.category
+        row, "td",
+        view.deadlines[item.level] ||
+          view.deadlines.unknown
       );
 
-      addText(row, "p", signal.reason);
-      addText(row, "p", "Mogelijke impact: " + signal.impact);
-      addText(row, "p", "Advies: " + signal.advice);
+      table.appendChild(row);
+    }
+  }
 
-      list.appendChild(row);
+  function renderSecurity(audits) {
+    const table = element("maintenance-security");
+    const details = element("maintenance-security-details");
+    const summary = element("maintenance-security-summary");
+
+    table.replaceChildren();
+    details.replaceChildren();
+
+    const result = view.securityRows(audits);
+
+    const counts = audits.map(a =>
+      a.status === "measured"
+        ? a.area + ": " + a.counts.total + " pakketrecords"
+        : a.area + ": meting ontbreekt"
+    );
+
+    summary.textContent =
+      result.uniqueCount +
+      " unieke beveiligingsmeldingen. " +
+      counts.join(" | ") +
+      ". Ernst volgens de beveiligingsbron.";
+
+    for (const item of result.rows) {
+      const row = document.createElement("tr");
+
+      priorityCell(row, item.level);
+
+      addText(row, "td", item.packages.join(", "));
+
+      const description = addText(
+        row, "td", item.description
+      );
+
+      if (item.source) {
+        try {
+          const url = new URL(item.source);
+
+          if (
+            url.protocol === "https:" &&
+            ["github.com", "nvd.nist.gov"].includes(
+              url.hostname
+            )
+          ) {
+            const link = addText(
+              description, "a", " Bron"
+            );
+            link.href = url.href;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+          }
+        } catch {
+          // Invalid source links are not rendered.
+        }
+      }
+
+      addText(row, "td", item.impact);
+      addText(row, "td", item.action);
+
+      table.appendChild(row);
+    }
+
+    if (result.rows.length === 0) {
+      const row = document.createElement("tr");
+
+      const complete =
+        ["Website", "Studio"].every(area =>
+          audits.some(a =>
+            a.area === area &&
+            a.status === "measured"
+          )
+        ) &&
+        audits.every(a =>
+          a.status === "measured" &&
+          a.counts?.total === 0
+        );
+
+      priorityCell(
+        row, complete ? "green" : "unknown"
+      );
+
+      addText(row, "td", "Website / Studio");
+
+      addText(
+        row, "td",
+        complete
+          ? "Geen kwetsbaarheden gerapporteerd."
+          : "Geen volledige advisorydetails beschikbaar."
+      );
+
+      addText(row, "td", "Zie laatste meting.");
+      addText(row, "td", "Dagelijks monitoren.");
+
+      table.appendChild(row);
+    }
+
+    for (const item of result.details) {
+      addText(
+        details, "li",
+        item.area + " | " +
+        item.package + " | " +
+        (view.labels[
+          view.severityLevel(item.severity)
+        ] || "Onbekend")
+      );
     }
   }
 
@@ -152,7 +255,7 @@
         (incomplete ? ". Controle onvolledig." : ".") +
         (stale ? " Let op: meting is verouderd." : "");
 
-      renderRisk(latest.risk, age);
+      renderRisk(latest.risk, age, latest.audits);
 
       const tbody = element("maintenance-packages");
       tbody.replaceChildren();
@@ -173,39 +276,7 @@
         tbody.appendChild(row);
       }
 
-      const security = element("maintenance-security");
-      security.replaceChildren();
-
-      for (const audit of latest.audits) {
-        if (audit.status !== "measured") {
-          addText(
-            security, "li",
-            audit.area + ": controle niet beschikbaar"
-          );
-          continue;
-        }
-
-        addText(
-          security, "li",
-          audit.area + ": " + audit.counts.total +
-          " kwetsbare pakketrecords. Hoog: " +
-          audit.counts.high + ", kritiek: " +
-          audit.counts.critical + "."
-        );
-
-        for (const vulnerability of audit.vulnerabilities) {
-          const item = addText(
-            security, "li",
-            vulnerability.package + " - " +
-            vulnerability.severity + " - " +
-            vulnerability.advice
-          );
-
-          for (const advisory of vulnerability.advisories || []) {
-            addText(item, "p", advisory.title);
-          }
-        }
-      }
+      renderSecurity(latest.audits);
 
       const history = element("maintenance-history");
       history.replaceChildren();
