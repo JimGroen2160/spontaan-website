@@ -182,96 +182,102 @@
         </section>
 
         <section id="software-maintenance"
-          class="rapportage-dashboard-card"
-          aria-labelledby="software-maintenance-title">
-
-          <div class="rapportage-card-heading">
-            <h2 id="software-maintenance-title">
-              Softwareonderhoud en beveiliging
-            </h2>
-          </div>
-
-          <p>Dagelijkse controle van softwareversies en beveiligingsmeldingen.
-             Updates worden niet automatisch geinstalleerd.</p>
+          class="rapportage-dashboard-card">
+          <h2>Softwareonderhoud en beveiliging</h2>
 
           <p id="maintenance-status" role="status">
-            Softwaregegevens worden geladen.
+            Onderhoudsacties worden geladen.
           </p>
 
-          <div class="rapportage-historie-scroll" tabindex="0">
-            <table class="rapportage-historietabel">
-              <caption>Softwareversies volgens de project-lockfiles</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Onderdeel</th>
-                  <th scope="col">Software</th>
-                  <th scope="col">Huidig</th>
-                  <th scope="col">Beschikbaar</th>
-                  <th scope="col">Advies</th>
-                </tr>
-              </thead>
-              <tbody id="maintenance-packages"></tbody>
-            </table>
-          </div>
-
-          <section aria-labelledby="maintenance-risk-title">
-            <h3 id="maintenance-risk-title">
-              Onderhoudsprioriteit en impact
-            </h3>
-            <p id="maintenance-risk-status" role="status">
-              Risicobeoordeling wordt geladen.
-            </p>
-            <div class="rapportage-historie-scroll" tabindex="0">
-              <table class="rapportage-historietabel">
-                <caption>Onderhoudsprioriteiten voor Spontaan</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Prioriteit</th>
-                    <th scope="col">Onderdeel</th>
-                    <th scope="col">Bevinding en impact</th>
-                    <th scope="col">Actie</th>
-                    <th scope="col">Termijn</th>
-                  </tr>
-                </thead>
-                <tbody id="maintenance-risk-signals"></tbody>
-              </table>
-            </div>
-          </section>
-
-          <h3>Beveiligingsmeldingen</h3>
-
-          <p>Afhankelijke pakketrecords kunnen betrekking hebben
-             op dezelfde onderliggende kwetsbaarheid.</p>
-
-          <p id="maintenance-security-summary"></p>
+          <p id="maintenance-risk-status" role="status"></p>
 
           <div class="rapportage-historie-scroll" tabindex="0">
             <table class="rapportage-historietabel">
-              <caption>Unieke beveiligingsmeldingen</caption>
+              <caption>Actuele onderhoudsacties</caption>
               <thead>
                 <tr>
-                  <th scope="col">Ernst</th>
-                  <th scope="col">Pakket</th>
-                  <th scope="col">Kwetsbaarheid</th>
-                  <th scope="col">Gevolg bij exploitatie</th>
+                  <th scope="col">Prioriteit</th>
+                  <th scope="col">Onderwerp</th>
+                  <th scope="col">Bevinding</th>
                   <th scope="col">Actie</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Afhandeling</th>
                 </tr>
               </thead>
-              <tbody id="maintenance-security"></tbody>
+              <tbody id="maintenance-actions"></tbody>
             </table>
           </div>
 
-          <details>
-            <summary>Technische details: geraakte pakketten</summary>
-            <ul id="maintenance-security-details"></ul>
-          </details>
+          <p>
+            <a href="./onderhoudshistorie.html">
+              Onderhoudshistorie bekijken
+            </a>
+          </p>
+          <p>
+            <a href="./onderhoudsdetails.html?view=deferred">
+              Uitgestelde onderhoudspunten bekijken
+            </a>
+          </p>
+          <p>
+            <a href="./onderhoudsdetails.html?view=versions">
+              Softwareversies bekijken
+            </a>
+          </p>
+          <p>
+            <a href="./onderhoudsdetails.html?view=security">
+              Technische beveiligingsdetails bekijken
+            </a>
+          </p>
 
-          <details>
-            <summary>Onderhoudshistorie (laatste 30 meetdagen)</summary>
-            <ul id="maintenance-history"></ul>
-          </details>
+          <dialog id="maintenance-dialog">
+            <form id="maintenance-review-form">
+              <h3>Onderhoudsactie beoordelen</h3>
+
+              <p id="maintenance-review-subject"></p>
+
+              <label for="maintenance-review-status">
+                Besluit
+              </label>
+              <select id="maintenance-review-status">
+                <option value="in_progress">
+                  In behandeling
+                </option>
+                <option value="deferred">
+                  Uitstellen
+                </option>
+                <option value="not_applicable">
+                  Niet van toepassing
+                </option>
+                <option value="open">
+                  Heropenen
+                </option>
+              </select>
+
+              <label for="maintenance-rationale">
+                Onderbouwing
+              </label>
+              <textarea id="maintenance-rationale"
+                required minlength="10"
+                maxlength="2000"></textarea>
+
+              <label for="maintenance-review-date">
+                Herbeoordelingsdatum bij uitstel
+              </label>
+              <input id="maintenance-review-date" type="date">
+
+              <p>Opgelost wordt automatisch vastgesteld
+                 door een volledige vervolgmeting.</p>
+
+              <p id="maintenance-review-message"
+                role="status"></p>
+
+              <button type="submit">Besluit opslaan</button>
+              <button id="maintenance-review-cancel"
+                type="button">Annuleren</button>
+            </form>
+          </dialog>
         </section>
-        <section id="rapportage-foutmelding" class="ledenbeheer-toast error" role="alert" aria-live="assertive" aria-atomic="true" hidden>
+<section id="rapportage-foutmelding" class="ledenbeheer-toast error" role="alert" aria-live="assertive" aria-atomic="true" hidden>
           <span id="rapportage-foutmelding-tekst">De rapportage kon niet worden geladen.</span>
         </section>
       </main>

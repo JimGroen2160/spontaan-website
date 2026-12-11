@@ -296,4 +296,4 @@ jobs:
         run: npm --prefix studio audit --audit-level=high
 
       - name: Validate software maintenance contract
-        run: node --test tests/software-maintenance.test.cjs tests/software-risk.test.cjs tests/software-maintenance-view.test.cjs
+        run: node --test tests/software-maintenance.test.cjs tests/software-risk.test.cjs tests/software-maintenance-view.test.cjs tests/maintenance-actions.test.cjs tests/maintenance-reconciliation.test.cjs

@@ -8,6 +8,40 @@ const TITLE = "Spontaan - softwareonderhoud aandacht vereist";
 const MARKER = "<!-- spontaan-maintenance-monitor-v1 -->";
 
 function alertState(report, failed = false) {
+  if (!failed && Array.isArray(report?.openActions)) {
+    const rank = {
+      green: 0,
+      yellow: 1,
+      unknown: 2,
+      orange: 3,
+      red: 4
+    };
+
+    const actions = [...report.openActions]
+      .sort((a, b) =>
+        a.code.localeCompare(b.code)
+      );
+
+    const priority = actions.reduce(
+      (highest, action) =>
+        rank[action.level] > rank[highest]
+          ? action.level : highest,
+      "green"
+    );
+
+    const fingerprint = crypto
+      .createHash("sha256")
+      .update(JSON.stringify(actions))
+      .digest("hex");
+
+    return {
+      active: actions.length > 0,
+      fingerprint,
+      priority,
+      failed: false
+    };
+  }
+
   const risk = report?.risk;
 
   const actionable = (risk?.signals || [])

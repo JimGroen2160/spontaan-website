@@ -4,6 +4,10 @@ const { spawnSync } = require("node:child_process");
 
 const root = path.resolve(__dirname, "..");
 const { assessRisk } = require("./software-risk.cjs");
+const {
+  buildActions,
+  completeMeasurement
+} = require("./maintenance-actions.cjs");
 
 function readJson(file) {
   return JSON.parse(
@@ -242,6 +246,43 @@ async function main() {
         "Opslag mislukt: HTTP " + response.status
       );
     }
+
+    const reconciliation = await fetch(
+      "https://wqtpngqematpnswetxxj.supabase.co" +
+      "/rest/v1/rpc/reconcile_maintenance_actions",
+      {
+        method: "POST",
+        headers: {
+          apikey: key,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          p_token: token,
+          p_measured_at: report.checkedAt,
+          p_complete: completeMeasurement(report),
+          p_actions: buildActions(report)
+        }),
+        signal: AbortSignal.timeout(30000)
+      }
+    );
+
+    if (!reconciliation.ok) {
+      throw new Error(
+        "Actiereconciliatie mislukt: HTTP " +
+        reconciliation.status
+      );
+    }
+
+    report.openActions = await reconciliation.json();
+
+    if (!Array.isArray(report.openActions)) {
+      throw new Error("Onverwachte actierespons");
+    }
+
+    fs.writeFileSync(
+      output,
+      JSON.stringify(report, null, 2) + "\n"
+    );
   }
 
   if (audits.some(a => a.status !== "measured") ||

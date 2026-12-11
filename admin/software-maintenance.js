@@ -1,208 +1,196 @@
 (function () {
   "use strict";
 
-  function element(id) {
-    return document.getElementById(id);
-  }
-
-  function addText(parent, tag, value) {
-    const child = document.createElement(tag);
-    child.textContent = String(value ?? "Onbekend");
-    parent.appendChild(child);
-    return child;
-  }
-
-  function formatDate(value) {
-    const date = new Date(value);
-
-    if (!Number.isFinite(date.getTime())) {
-      return "Onbekend";
-    }
-
-    return date.toLocaleString("nl-NL", {
-      timeZone: "Europe/Amsterdam"
-    });
-  }
-
   const view = window.softwareMaintenanceView;
+  const byId = id => document.getElementById(id);
+
+  let client;
+  let profile;
+  let selectedAction;
+
+  const statuses = {
+    open: "Openstaand",
+    in_progress: "In behandeling",
+    deferred: "Uitgesteld",
+    resolved: "Opgelost",
+    not_applicable: "Niet van toepassing"
+  };
+
+  function cell(row, value) {
+    const td = document.createElement("td");
+    td.textContent = String(value ?? "Onbekend");
+    row.appendChild(td);
+    return td;
+  }
 
   function priorityCell(row, level) {
-    const cell = addText(
-      row, "td",
-      (view.dots[level] || view.dots.unknown) + " " +
+    const td = cell(
+      row,
+      (view.dots[level] || view.dots.unknown) +
+      " " +
       (view.labels[level] || view.labels.unknown)
     );
 
-    cell.style.fontWeight = "700";
-    cell.style.color =
+    td.style.color =
       view.colors[level] || view.colors.unknown;
 
-    return cell;
+    td.style.fontWeight = "700";
   }
 
-  function renderRisk(risk, measurementAge, audits) {
-    const status = element("maintenance-risk-status");
-    const table = element("maintenance-risk-signals");
+  function openReview(action) {
+    selectedAction = action;
 
-    if (!status || !table) return;
+    byId("maintenance-review-subject")
+      .textContent = action.subject;
 
-    table.replaceChildren();
+    byId("maintenance-review-status").value =
+      "in_progress";
 
-    const stale = !Number.isFinite(measurementAge) ||
-      measurementAge < -300000 ||
-      measurementAge > 36 * 3600000;
+    byId("maintenance-rationale").value = "";
+    byId("maintenance-review-date").value = "";
+    byId("maintenance-review-message").textContent = "";
 
-    const priority = stale && risk?.priority === "green"
-      ? "unknown" : risk?.priority || "unknown";
-
-    status.textContent =
-      (view.dots[priority] || view.dots.unknown) + " " +
-      (view.labels[priority] || view.labels.unknown) +
-      " - " +
-      (view.deadlines[priority] || view.deadlines.unknown);
-
-    status.style.color =
-      view.colors[priority] || view.colors.unknown;
-
-    status.style.fontWeight = "700";
-
-    const rows = view.riskRows(risk, audits);
-
-    if (stale) {
-      rows.push({
-        level: "unknown",
-        subject: "Meetdatum",
-        finding: "Laatste meting is niet actueel.",
-        action: "Herstel of herhaal de automatische meting."
-      });
-    }
-
-    for (const item of rows) {
-      const row = document.createElement("tr");
-
-      priorityCell(row, item.level);
-      addText(row, "td", item.subject);
-      addText(row, "td", item.finding);
-      addText(row, "td", item.action);
-      addText(
-        row, "td",
-        view.deadlines[item.level] ||
-          view.deadlines.unknown
-      );
-
-      table.appendChild(row);
-    }
+    byId("maintenance-dialog").showModal();
   }
 
-  function renderSecurity(audits) {
-    const table = element("maintenance-security");
-    const details = element("maintenance-security-details");
-    const summary = element("maintenance-security-summary");
+  async function rpc(name, args) {
+    const { data, error } = await client.rpc(name, args);
+
+    if (error) {
+      throw new Error(error.message || "Rapportagefout");
+    }
+
+    return data;
+  }
+
+  async function render() {
+    const status = byId("maintenance-status");
+    const table = byId("maintenance-actions");
+    const overall = byId("maintenance-risk-status");
 
     table.replaceChildren();
-    details.replaceChildren();
+    overall.textContent = "";
 
-    const result = view.securityRows(audits);
+    try {
+      const [actions, control] = await Promise.all([
+        rpc("get_maintenance_actions", {
+          p_status: "open"
+        }),
+        rpc("get_maintenance_control")
+      ]);
 
-    const counts = audits.map(a =>
-      a.status === "measured"
-        ? a.area + ": " + a.counts.total + " pakketrecords"
-        : a.area + ": meting ontbreekt"
-    );
-
-    summary.textContent =
-      result.uniqueCount +
-      " unieke beveiligingsmeldingen. " +
-      counts.join(" | ") +
-      ". Ernst volgens de beveiligingsbron.";
-
-    for (const item of result.rows) {
-      const row = document.createElement("tr");
-
-      priorityCell(row, item.level);
-
-      addText(row, "td", item.packages.join(", "));
-
-      const description = addText(
-        row, "td", item.description
-      );
-
-      if (item.source) {
-        try {
-          const url = new URL(item.source);
-
-          if (
-            url.protocol === "https:" &&
-            ["github.com", "nvd.nist.gov"].includes(
-              url.hostname
-            )
-          ) {
-            const link = addText(
-              description, "a", " Bron"
-            );
-            link.href = url.href;
-            link.target = "_blank";
-            link.rel = "noopener noreferrer";
-          }
-        } catch {
-          // Invalid source links are not rendered.
-        }
+      if (!Array.isArray(actions)) {
+        throw new Error("Ongeldige actierespons");
       }
 
-      addText(row, "td", item.impact);
-      addText(row, "td", item.action);
+      status.textContent =
+        "Openstaande onderhoudspunten: " +
+        actions.length;
 
-      table.appendChild(row);
-    }
+      if (control?.measured_at) {
+        status.textContent +=
+          " | Laatste controle: " +
+          new Date(control.measured_at).toLocaleString(
+            "nl-NL",
+            { timeZone: "Europe/Amsterdam" }
+          );
+      }
 
-    if (result.rows.length === 0) {
-      const row = document.createElement("tr");
+      const measurementTime = control?.measured_at
+        ? Date.parse(control.measured_at)
+        : NaN;
 
-      const complete =
-        ["Website", "Studio"].every(area =>
-          audits.some(a =>
-            a.area === area &&
-            a.status === "measured"
-          )
-        ) &&
-        audits.every(a =>
-          a.status === "measured" &&
-          a.counts?.total === 0
+      const age = Date.now() - measurementTime;
+
+      if (!control?.measured_at) {
+        overall.textContent =
+          "Nog geen softwaremetingen beschikbaar. " +
+          "Onderhoudsstatus onbekend.";
+
+        overall.style.color = "#4b5563";
+
+      } else if (
+        !Number.isFinite(age) ||
+        age < -300000 ||
+        age > 36 * 3600000
+      ) {
+        overall.textContent =
+          "De meting is verouderd of de meetdatum is ongeldig. " +
+          "Herstel de automatische controle.";
+
+        overall.style.color = "#9a3412";
+
+      } else if (!control?.complete) {
+        overall.textContent =
+          "Controle onvolledig. " +
+          "Bestaande onderhoudsacties blijven behouden.";
+
+        overall.style.color = "#9a3412";
+
+      } else if (actions.length === 0) {
+        overall.textContent = "Geen actie noodzakelijk";
+        overall.style.color = "#166534";
+
+      } else {
+        const first = actions[0];
+
+        overall.textContent =
+          "Hoogste actuele prioriteit: " +
+          (view.labels[first.priority] || "Onbekend");
+
+        overall.style.color =
+          view.colors[first.priority] ||
+          view.colors.unknown;
+      }
+
+      for (const action of actions) {
+        const row = document.createElement("tr");
+
+        priorityCell(row, action.priority);
+
+        cell(row, action.subject);
+        cell(row, action.finding);
+
+        cell(
+          row,
+          action.recommendation + " | " +
+          (view.deadlines[action.priority] || "")
         );
 
-      priorityCell(
-        row, complete ? "green" : "unknown"
-      );
+        cell(row, statuses[action.status] || "Onbekend");
 
-      addText(row, "td", "Website / Studio");
+        const td = cell(row, "");
 
-      addText(
-        row, "td",
-        complete
-          ? "Geen kwetsbaarheden gerapporteerd."
-          : "Geen volledige advisorydetails beschikbaar."
-      );
+        if (profile.role === "admin") {
+          const button = document.createElement("button");
 
-      addText(row, "td", "Zie laatste meting.");
-      addText(row, "td", "Dagelijks monitoren.");
+          button.type = "button";
+          button.textContent = "Beoordelen";
 
-      table.appendChild(row);
-    }
+          button.addEventListener("click", () =>
+            openReview(action)
+          );
 
-    for (const item of result.details) {
-      addText(
-        details, "li",
-        item.area + " | " +
-        item.package + " | " +
-        (view.labels[
-          view.severityLevel(item.severity)
-        ] || "Onbekend")
-      );
+          td.appendChild(button);
+
+        } else {
+          td.textContent = "Alleen administrator";
+        }
+
+        table.appendChild(row);
+      }
+
+    } catch {
+      status.textContent =
+        "Actielijst niet beschikbaar.";
+
+      overall.textContent =
+        "Onderhoudsstatus onbekend.";
     }
   }
 
   async function init() {
-    const status = element("maintenance-status");
+    const status = byId("maintenance-status");
 
     if (!status) return;
 
@@ -210,116 +198,91 @@
       const session =
         await window.authHelpers.getCurrentSession();
 
-      const profile =
+      profile =
         await window.authHelpers.getCurrentProfile();
 
-      if (!session?.access_token ||
-          profile?.status !== "active" ||
-          !["admin", "contentmanager"].includes(profile.role)) {
+      if (
+        !session?.access_token ||
+        profile?.status !== "active" ||
+        !["admin","contentmanager"].includes(profile.role)
+      ) {
         throw new Error("Onvoldoende rechten");
       }
 
-      const client =
-        window.authHelpers.ensureSupabaseClient();
+      client = window.authHelpers.ensureSupabaseClient();
 
-      const { data, error } = await client.rpc(
-        "get_software_maintenance"
-      );
+      byId("maintenance-review-cancel")
+        .addEventListener("click", () => {
+          byId("maintenance-dialog").close();
+        });
 
-      if (error) throw new Error("Rapportage niet beschikbaar");
+      byId("maintenance-review-form")
+        .addEventListener("submit", async event => {
+          event.preventDefault();
 
-      const latest = data?.latest;
+          const button =
+            event.currentTarget.querySelector(
+              'button[type="submit"]'
+            );
 
-      if (!latest) {
-        status.textContent =
-          "Nog geen softwaremetingen beschikbaar.";
-        return;
-      }
+          if (button.disabled || !selectedAction) return;
 
-      const age = Date.now() - new Date(latest.checkedAt).getTime();
+          button.disabled = true;
 
-      const incomplete =
-        latest.audits.some(a => a.status !== "measured") ||
-        latest.packages.some(p => !p.latest || !p.current);
-
-      const updates = latest.packages.filter(
-        p => p.current && p.latest && p.current !== p.latest
-      ).length;
-
-      const stale = !Number.isFinite(age) ||
-        age > 36 * 60 * 60 * 1000;
-
-      status.textContent =
-        "Laatste controle: " + formatDate(latest.checkedAt) +
-        ". Versieverschillen: " + updates +
-        (incomplete ? ". Controle onvolledig." : ".") +
-        (stale ? " Let op: meting is verouderd." : "");
-
-      renderRisk(latest.risk, age, latest.audits);
-
-      const tbody = element("maintenance-packages");
-      tbody.replaceChildren();
-
-      for (const item of latest.packages) {
-        const row = document.createElement("tr");
-
-        for (const value of [
-          item.area,
-          item.package,
-          item.current,
-          item.latest,
-          item.advice
-        ]) {
-          addText(row, "td", value);
-        }
-
-        tbody.appendChild(row);
-      }
-
-      renderSecurity(latest.audits);
-
-      const history = element("maintenance-history");
-      history.replaceChildren();
-
-      const records = data.history || [];
-
-      for (let index = 0; index < records.length; index++) {
-        const record = records[index];
-
-        const previous = records[index + 1];
-
-        const previousVersions = new Map(
-          (previous?.packages || []).map(p => [
-            p.area + "/" + p.package, p.current
-          ])
-        );
-
-        const changes = previous
-          ? record.packages.filter(p =>
-              previousVersions.has(p.area + "/" + p.package) &&
-              previousVersions.get(p.area + "/" + p.package)
-                !== p.current
-            )
-          : [];
-
-        const item = addText(
-          history, "li",
-          formatDate(record.checkedAt) +
-          " - bronversie " + record.commit.slice(0, 8)
-        );
-
-        for (const change of changes) {
-          addText(item, "p",
-            change.package + ": " +
-            previousVersions.get(
-              change.area + "/" + change.package
-            ) + " naar " + change.current
+          const message = byId(
+            "maintenance-review-message"
           );
-        }
-      }
+
+          try {
+            const decision =
+              byId("maintenance-review-status").value;
+
+            const date =
+              byId("maintenance-review-date").value;
+
+            const reason =
+              byId("maintenance-rationale").value.trim();
+
+            if (
+              decision === "deferred" &&
+              !date
+            ) {
+              throw new Error(
+                "Herbeoordelingsdatum is verplicht."
+              );
+            }
+
+            await rpc("review_maintenance_action", {
+              p_action_key: selectedAction.action_key,
+              p_expected_fingerprint:
+                selectedAction.fingerprint,
+              p_status: decision,
+              p_rationale: reason,
+              p_review_after:
+                decision === "deferred"
+                  ? new Date(date + "T12:00:00")
+                      .toISOString()
+                  : null
+            });
+
+            byId("maintenance-dialog").close();
+
+            await render();
+
+          } catch (error) {
+            message.textContent =
+              error.message ||
+              "Besluit kon niet worden opgeslagen.";
+          } finally {
+            button.disabled = false;
+          }
+        });
+
+      await render();
+
     } catch {
       status.textContent =
-        "Softwareonderhoudsrapportage niet beschikbaar.";
+        "Geen toegang tot onderhoudsrapportage.";
     }
   }
 

@@ -149,3 +149,34 @@ als onbekend weergegeven; er wordt geen impact verzonnen.
 
 De rapportage bevat bronlinks voor verificatie.
 Er worden geen software-updates automatisch uitgevoerd.
+
+## Afhandeling en actuele actielijst
+
+De actuele rapportage toont alleen openstaande acties.
+Softwareversies, historie, beveiligingsdetails en
+uitgestelde acties zijn afzonderlijk opvraagbaar.
+
+Administrators registreren besluiten met onderbouwing.
+Contentmanagers beschikken uitsluitend over leesrechten
+voor technisch onderhoud.
+
+Een actie wordt automatisch opgelost verklaard wanneer
+deze ontbreekt in een volledige succesvolle vervolgmeting.
+
+Bij gewijzigde meetgegevens wordt een eerder afgehandelde
+of uitgestelde actie conservatief opnieuw geopend.
+
+Een verlopen uitsteltermijn maakt de actie opnieuw zichtbaar.
+Kritieke en onbekende risico's mogen niet worden onderdrukt.
+
+De historie registreert aanmaak, wijziging, besluiten,
+heropening en geverifieerd herstel. De historiepagina
+toont maximaal twintig records per pagina.
+
+De automatische GitHub-signalering gebruikt de actuele
+acties na server-side reconciliatie.
+
+Een mislukte of onvolledige meting mag nooit leiden tot
+automatisch afsluiten van bestaande acties.
+
+Er worden geen software-updates automatisch uitgevoerd.
