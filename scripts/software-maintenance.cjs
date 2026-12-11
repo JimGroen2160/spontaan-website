@@ -3,6 +3,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
 const root = path.resolve(__dirname, "..");
+const { assessRisk } = require("./software-risk.cjs");
 
 function readJson(file) {
   return JSON.parse(
@@ -90,6 +91,7 @@ function collectAudit(result, area) {
       .filter(item => typeof item === "object" && item)
       .map(item => ({
         title: item.title,
+        source: item.source,
         severity: item.severity,
         range: item.range,
         url: item.url
@@ -186,6 +188,13 @@ async function main() {
     packages,
     audits
   };
+
+  report.risk = assessRisk(report);
+
+  console.log(
+    "Onderhoudsprioriteit:",
+    report.risk.priority
+  );
 
   const output = process.argv[2];
 

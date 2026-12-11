@@ -49,3 +49,60 @@ De bestaande Lighthouse-rapportage blijft ongewijzigd.
 Controleer uitsluitend de nieuwe onderhoudsfunctionaliteit,
 server-side autorisaties, foutafhandeling en automatisering.
 Eerder geaccepteerde handmatige tests worden niet herhaald.
+
+## Risicogestuurd onderhoud
+
+Beleidsversie 1.
+
+De beoordeling onderscheidt:
+
+- Uitstelrisico.
+- Updaterisico.
+- Cumulatief risico.
+- Afhankelijkheidsrisico.
+- Onzekerheid door ontbrekende gegevens.
+
+### Signaleringsgrenzen
+
+- Groen: geen bekende afwijkingen.
+- Geel: reguliere updates of lagere beveiligingsmeldingen.
+- Oranje: major-update, ingrijpende herstelroute of cumulatie.
+- Rood: hoge of kritieke beveiligingsmeldingen.
+- Onbekend: ontbrekende of verouderde metingen.
+
+Cumulatieve signalering:
+
+- Drie unieke lage of medium-advisories in hetzelfde pakket.
+- Drie updates binnen een vooraf bepaalde softwarefamilie.
+- Vijf versieverschillen binnen een projectonderdeel.
+- Acht versieverschillen over het gehele project.
+
+De grenzen zijn configureerbaar in scripts/software-risk.cjs.
+
+Een verhoogde prioriteit is een beheersignaal en geen bewijs
+van daadwerkelijke incompatibiliteit of kritieke blootstelling.
+
+Softwarefamilies zijn voorlopige samenhanggroepen.
+De werkelijke technische afhankelijkheidsketen, release notes,
+exploitbaarheid en peer dependencies vereisen beoordeling.
+
+Dubbele advisories worden niet als afzonderlijke meldingen geteld.
+
+Een hoge of kritieke melding wordt niet onderdrukt wanneer
+andere meetgegevens ontbreken.
+
+### Actieve signalering
+
+De dagelijkse workflow gebruikt een GitHub-issue voor actieve
+onderhoudssignalering. Een bestaande melding wordt bijgewerkt
+bij een gewijzigde relevante risicosituatie.
+
+Ongewijzigde situaties leiden niet tot een nieuwe melding.
+
+Het issue bevat geen gedetailleerde kwetsbaarheidsinformatie.
+Die informatie blijft in de beveiligde beheerdersrapportage.
+
+De ontvangst van GitHub-notificaties moet bij de eerste
+productie-uitvoering worden vastgesteld.
+
+Er worden geen automatische software-updates uitgevoerd.

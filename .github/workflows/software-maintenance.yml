@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 concurrency:
   group: spontaan-software-maintenance
@@ -28,6 +29,7 @@ jobs:
           node-version: 24
 
       - name: Measure software and security
+        id: measurement
         env:
           SPONTAAN_REPORTING_PUBLIC_KEY: ${{ secrets.SPONTAAN_REPORTING_PUBLIC_KEY }}
           SPONTAAN_MAINTENANCE_TOKEN: ${{ secrets.SPONTAAN_MAINTENANCE_TOKEN }}
@@ -35,3 +37,12 @@ jobs:
           node scripts/software-maintenance.cjs
           test-output/maintenance/report.json
           --publish
+
+      - name: Signal maintenance risk
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          node scripts/software-maintenance-alert.cjs
+          test-output/maintenance/report.json
+          ${{ steps.measurement.outcome }}

@@ -24,6 +24,80 @@
     });
   }
 
+  function renderRisk(risk, measurementAge) {
+    const status = element("maintenance-risk-status");
+    const list = element("maintenance-risk-signals");
+
+    if (!status || !list) return;
+
+    list.replaceChildren();
+
+    const labels = {
+      green: "Geen actie nodig",
+      yellow: "Monitoren",
+      orange: "Verhoogde onderhoudsprioriteit",
+      red: "Urgente beoordeling",
+      unknown: "Risico onbekend"
+    };
+
+    if (!risk || !Array.isArray(risk.signals)) {
+      status.textContent =
+        "Nog geen risicobeoordeling beschikbaar.";
+      return;
+    }
+
+    status.textContent =
+      labels[risk.priority] || labels.unknown;
+
+    status.style.fontWeight = "700";
+
+    const colors = {
+      green: "#166534",
+      yellow: "#854d0e",
+      orange: "#9a3412",
+      red: "#991b1b",
+      unknown: "#4b5563"
+    };
+
+    status.style.color =
+      colors[risk.priority] || colors.unknown;
+
+    if (risk.incomplete || risk.stale ||
+        !Number.isFinite(measurementAge) ||
+        measurementAge < -300000 ||
+        measurementAge > 36 * 3600000) {
+      addText(
+        list, "li",
+        "Let op: de beoordeling is mogelijk onvolledig " +
+        "of verouderd."
+      );
+    }
+
+    const order = {
+      red: 4, orange: 3, unknown: 2,
+      yellow: 1, green: 0
+    };
+
+    for (const signal of [...risk.signals].sort(
+      (a, b) => (order[b.level] || 0) -
+        (order[a.level] || 0)
+    )) {
+      const row = document.createElement("li");
+
+      addText(
+        row, "strong",
+        (labels[signal.level] || labels.unknown) +
+        " - " + signal.category
+      );
+
+      addText(row, "p", signal.reason);
+      addText(row, "p", "Mogelijke impact: " + signal.impact);
+      addText(row, "p", "Advies: " + signal.advice);
+
+      list.appendChild(row);
+    }
+  }
+
   async function init() {
     const status = element("maintenance-status");
 
@@ -77,6 +151,8 @@
         ". Versieverschillen: " + updates +
         (incomplete ? ". Controle onvolledig." : ".") +
         (stale ? " Let op: meting is verouderd." : "");
+
+      renderRisk(latest.risk, age);
 
       const tbody = element("maintenance-packages");
       tbody.replaceChildren();
