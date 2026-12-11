@@ -181,6 +181,61 @@
           </div>
         </section>
 
+        <section id="software-maintenance"
+          class="rapportage-dashboard-card"
+          aria-labelledby="software-maintenance-title">
+
+          <div class="rapportage-card-heading">
+            <h2 id="software-maintenance-title">
+              Softwareonderhoud en beveiliging
+            </h2>
+          </div>
+
+          <p>Dagelijkse controle van softwareversies en beveiligingsmeldingen.
+             Updates worden niet automatisch geinstalleerd.</p>
+
+          <p id="maintenance-status" role="status">
+            Softwaregegevens worden geladen.
+          </p>
+
+          <div class="rapportage-historie-scroll" tabindex="0">
+            <table class="rapportage-historietabel">
+              <caption>Softwareversies volgens de project-lockfiles</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Onderdeel</th>
+                  <th scope="col">Software</th>
+                  <th scope="col">Huidig</th>
+                  <th scope="col">Beschikbaar</th>
+                  <th scope="col">Advies</th>
+                </tr>
+              </thead>
+              <tbody id="maintenance-packages"></tbody>
+            </table>
+          </div>
+
+          <section aria-labelledby="maintenance-risk-title">
+            <h3 id="maintenance-risk-title">
+              Onderhoudsprioriteit en impact
+            </h3>
+            <p id="maintenance-risk-status" role="status">
+              Risicobeoordeling wordt geladen.
+            </p>
+            <ul id="maintenance-risk-signals"></ul>
+          </section>
+
+          <h3>Beveiligingsmeldingen</h3>
+
+          <p>Afhankelijke pakketrecords kunnen betrekking hebben
+             op dezelfde onderliggende kwetsbaarheid.</p>
+
+          <ul id="maintenance-security"></ul>
+
+          <details>
+            <summary>Onderhoudshistorie (laatste 30 meetdagen)</summary>
+            <ul id="maintenance-history"></ul>
+          </details>
+        </section>
         <section id="rapportage-foutmelding" class="ledenbeheer-toast error" role="alert" aria-live="assertive" aria-atomic="true" hidden>
           <span id="rapportage-foutmelding-tekst">De rapportage kon niet worden geladen.</span>
         </section>
@@ -195,6 +250,7 @@
   <script src="../js/auth.js"></script>
   <script src="../components/leden-sidebar.js"></script>
   <script src="./rapportage.js?v=20261209-correctie"></script>
+  <script src="./software-maintenance.js"></script>
   <script>
     window.addEventListener("load", async () => {
       const loginPath = "../leden/login.html";
@@ -219,6 +275,7 @@
 
         if (window.rapportage && typeof window.rapportage.init === "function") {
           await window.rapportage.init();
+          await window.softwareMaintenance.init();
         }
       } catch (error) {
         console.error("Fout bij rapportage-autorisatie:", error);
