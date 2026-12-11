@@ -8,12 +8,13 @@
   <title>Onderhoudshistorie | Spontaan</title>
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/ledenportaal.css">
+  <link rel="stylesheet" href="../css/onderhoudsrapportage.css?v=20261211-mobile2">
 </head>
-<body class="rapportage-pagina">
+<body class="rapportage-pagina maintenance-detail-page">
   <main class="rapportage-main">
     <section class="rapportage-dashboard-card">
       <h1>Onderhoudshistorie</h1>
-      <p><a href="./rapportage.html">
+      <p><a class="maintenance-nav-button" href="./rapportage.html">
         Terug naar de actuele rapportage
       </a></p>
 
@@ -55,8 +56,8 @@
           <button type="submit">Filter toepassen</button>
         </form>
 
-        <div class="rapportage-historie-scroll" tabindex="0">
-          <table class="rapportage-historietabel">
+        <div class="rapportage-historie-scroll maintenance-table-container" tabindex="0">
+          <table class="rapportage-historietabel maintenance-responsive-table">
             <caption>Onderhoudsbesluiten en verificaties</caption>
             <thead>
               <tr>
@@ -87,5 +88,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/auth.js"></script>
   <script src="./onderhoudshistorie.js"></script>
+  <script src="./maintenance-table-labels.js?v=20261211"></script>
 </body>
 </html>

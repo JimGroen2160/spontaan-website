@@ -7,7 +7,7 @@
   <title>Websiteprestaties | Zanggroep Spontaan</title>
   <link rel="stylesheet" href="../css/style.css?v=20260629-dashboard4">
   <link rel="stylesheet" href="../css/ledenportaal.css">
-  <link rel="stylesheet" href="../css/onderhoudsrapportage.css?v=20261211">
+  <link rel="stylesheet" href="../css/onderhoudsrapportage.css?v=20261211-mobile2">
 </head>
 <body class="rapportage-pagina" data-leden-page="rapportage">
   <div class="rapportage-dashboard-shell leden-shell">
@@ -192,8 +192,8 @@
 
           <p id="maintenance-risk-status" role="status"></p>
 
-          <div class="rapportage-historie-scroll" tabindex="0">
-            <table class="rapportage-historietabel">
+          <div class="rapportage-historie-scroll maintenance-table-container" tabindex="0">
+            <table class="rapportage-historietabel maintenance-responsive-table">
               <caption>Actuele onderhoudsacties</caption>
               <thead>
                 <tr>
@@ -330,5 +330,6 @@
       }
     });
   </script>
+  <script src="./maintenance-table-labels.js?v=20261211"></script>
 </body>
 </html>

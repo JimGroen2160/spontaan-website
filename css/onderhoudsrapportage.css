@@ -162,29 +162,11 @@
         font-weight: 700;
     }
 
-    #software-maintenance td:nth-child(1)::before {
-        content: "Prioriteit";
-    }
 
-    #software-maintenance td:nth-child(2)::before {
-        content: "Onderwerp";
-    }
 
-    #software-maintenance td:nth-child(3)::before {
-        content: "Bevinding";
-    }
 
-    #software-maintenance td:nth-child(4)::before {
-        content: "Actie";
-    }
 
-    #software-maintenance td:nth-child(5)::before {
-        content: "Status";
-    }
 
-    #software-maintenance td:nth-child(6)::before {
-        content: "Afhandeling";
-    }
 
     #software-maintenance td:last-child {
         border-bottom: 0;
@@ -199,5 +181,156 @@
 
     #software-maintenance .maintenance-nav-button {
         width: 100%;
+    }
+}
+
+/* Shared responsive layout for all maintenance tables. */
+
+.maintenance-table-container {
+    width: 100%;
+    max-width: 100%;
+    max-height: none;
+    overflow: visible;
+    box-sizing: border-box;
+}
+
+.maintenance-responsive-table {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 0.76rem;
+    line-height: 1.5;
+}
+
+.maintenance-responsive-table th,
+.maintenance-responsive-table td {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    vertical-align: top;
+    box-sizing: border-box;
+}
+
+.maintenance-responsive-table thead {
+    position: static;
+}
+
+.maintenance-detail-page .rapportage-main,
+.maintenance-detail-page .rapportage-dashboard-card {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.maintenance-detail-page .maintenance-nav-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.65rem;
+    max-width: 100%;
+    padding: 0.6rem 0.85rem;
+    border: 1px solid #4f177f;
+    border-radius: 0.4rem;
+    background: #4f177f;
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.85rem;
+    text-align: center;
+    text-decoration: none;
+    box-sizing: border-box;
+}
+
+.maintenance-detail-page .maintenance-nav-button:hover {
+    background: #39105d;
+    color: #fff;
+    text-decoration: none;
+}
+
+.maintenance-detail-page .maintenance-nav-button:focus-visible {
+    outline: 3px solid #a477cc;
+    outline-offset: 3px;
+}
+
+/* Prevent inherited monthly reporting labels. */
+
+.maintenance-responsive-table td::before {
+    content: none;
+}
+
+@media (max-width: 1100px) {
+
+    .maintenance-table-container {
+        border: 0;
+    }
+
+    .maintenance-responsive-table {
+        display: block;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .maintenance-responsive-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0,0,0,0);
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .maintenance-responsive-table tbody {
+        display: grid;
+        width: 100%;
+        gap: 0.75rem;
+    }
+
+    .maintenance-responsive-table tbody tr {
+        display: block;
+        width: 100%;
+        padding: 0.75rem;
+        border: 1px solid #ddd5e5;
+        border-radius: 0.5rem;
+        background: #fff;
+        box-sizing: border-box;
+    }
+
+    .maintenance-responsive-table tbody td {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        padding: 0.4rem 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    #software-maintenance
+        .maintenance-responsive-table tbody td[data-label]::before,
+    .maintenance-detail-page
+        .maintenance-responsive-table tbody td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 0.15rem;
+        color: #5b406e;
+        font-weight: 700;
+    }
+
+    .maintenance-responsive-table tbody td:last-child {
+        border-bottom: 0;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .maintenance-detail-page .maintenance-nav-button {
+        width: 100%;
+    }
+
+    .maintenance-detail-page input,
+    .maintenance-detail-page select {
+        max-width: 100%;
+        box-sizing: border-box;
     }
 }

@@ -109,6 +109,9 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps
 
+      - name: Validate mobile maintenance reporting
+        run: node --test tests/maintenance-mobile-labels.test.cjs
+
       - name: Validate text encoding
         run: npm run test:encoding
 
