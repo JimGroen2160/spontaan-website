@@ -7,6 +7,7 @@
   <title>Websiteprestaties | Zanggroep Spontaan</title>
   <link rel="stylesheet" href="../css/style.css?v=20260629-dashboard4">
   <link rel="stylesheet" href="../css/ledenportaal.css">
+  <link rel="stylesheet" href="../css/onderhoudsrapportage.css?v=20261211">
 </head>
 <body class="rapportage-pagina" data-leden-page="rapportage">
   <div class="rapportage-dashboard-shell leden-shell">
@@ -208,26 +209,30 @@
             </table>
           </div>
 
-          <p>
-            <a href="./onderhoudshistorie.html">
-              Onderhoudshistorie bekijken
+          <nav class="maintenance-navigation"
+               aria-label="Onderhoudsoverzichten">
+
+            <a class="maintenance-nav-button"
+               href="./onderhoudshistorie.html">
+              Onderhoudshistorie
             </a>
-          </p>
-          <p>
-            <a href="./onderhoudsdetails.html?view=deferred">
-              Uitgestelde onderhoudspunten bekijken
+
+            <a class="maintenance-nav-button"
+               href="./onderhoudsdetails.html?view=deferred">
+              Uitgestelde acties
             </a>
-          </p>
-          <p>
-            <a href="./onderhoudsdetails.html?view=versions">
-              Softwareversies bekijken
+
+            <a class="maintenance-nav-button"
+               href="./onderhoudsdetails.html?view=versions">
+              Softwareversies
             </a>
-          </p>
-          <p>
-            <a href="./onderhoudsdetails.html?view=security">
-              Technische beveiligingsdetails bekijken
+
+            <a class="maintenance-nav-button"
+               href="./onderhoudsdetails.html?view=security">
+              Beveiligingsdetails
             </a>
-          </p>
+
+          </nav>
 
           <dialog id="maintenance-dialog">
             <form id="maintenance-review-form">
