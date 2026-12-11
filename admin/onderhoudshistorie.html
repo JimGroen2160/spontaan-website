@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Onderhoudshistorie | Spontaan</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/ledenportaal.css">
+</head>
+<body class="rapportage-pagina">
+  <main class="rapportage-main">
+    <section class="rapportage-dashboard-card">
+      <h1>Onderhoudshistorie</h1>
+      <p><a href="./rapportage.html">
+        Terug naar de actuele rapportage
+      </a></p>
+
+      <p id="history-status" role="status">
+        Autorisatie wordt gecontroleerd.
+      </p>
+
+      <div id="history-content" hidden>
+        <form id="history-filter">
+          <label for="history-search">Software of onderwerp</label>
+          <input id="history-search" maxlength="200">
+
+          <label for="history-priority">Prioriteit</label>
+          <select id="history-priority">
+            <option value="">Alle prioriteiten</option>
+            <option value="red">Kritiek</option>
+            <option value="orange">Hoog</option>
+            <option value="yellow">Middel</option>
+            <option value="green">Laag</option>
+            <option value="unknown">Onbekend</option>
+          </select>
+
+          <label for="history-state">Status</label>
+          <select id="history-state">
+            <option value="">Alle statussen</option>
+            <option value="resolved">Opgelost</option>
+            <option value="not_applicable">Niet van toepassing</option>
+            <option value="deferred">Uitgesteld</option>
+            <option value="open">Openstaand</option>
+            <option value="in_progress">In behandeling</option>
+          </select>
+
+          <label for="history-from">Vanaf</label>
+          <input id="history-from" type="date">
+
+          <label for="history-to">Tot en met</label>
+          <input id="history-to" type="date">
+
+          <button type="submit">Filter toepassen</button>
+        </form>
+
+        <div class="rapportage-historie-scroll" tabindex="0">
+          <table class="rapportage-historietabel">
+            <caption>Onderhoudsbesluiten en verificaties</caption>
+            <thead>
+              <tr>
+                <th scope="col">Datum</th>
+                <th scope="col">Onderwerp</th>
+                <th scope="col">Prioriteit</th>
+                <th scope="col">Status</th>
+                <th scope="col">Onderbouwing / resultaat</th>
+              </tr>
+            </thead>
+            <tbody id="history-rows"></tbody>
+          </table>
+        </div>
+
+        <p id="history-page"></p>
+
+        <button id="history-prev" type="button" disabled>
+          Vorige
+        </button>
+        <button id="history-next" type="button" disabled>
+          Volgende
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script src="../js/runtime-config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/auth.js"></script>
+  <script src="./onderhoudshistorie.js"></script>
+</body>
+</html>

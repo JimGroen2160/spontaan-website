@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Onderhoudsdetails | Spontaan</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/ledenportaal.css">
+</head>
+<body class="rapportage-pagina">
+  <main class="rapportage-main">
+    <section class="rapportage-dashboard-card">
+      <h1 id="details-title">Onderhoudsdetails</h1>
+      <p>
+        <a href="./rapportage.html">
+          Terug naar actuele rapportage
+        </a>
+      </p>
+      <p id="details-status" role="status">
+        Autorisatie wordt gecontroleerd.
+      </p>
+      <div id="details-content" hidden
+           class="rapportage-historie-scroll" tabindex="0">
+        <table class="rapportage-historietabel">
+          <thead><tr id="details-head"></tr></thead>
+          <tbody id="details-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="../js/runtime-config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/auth.js"></script>
+  <script src="./software-maintenance-view.js"></script>
+  <script src="./onderhoudsdetails.js"></script>
+</body>
+</html>
