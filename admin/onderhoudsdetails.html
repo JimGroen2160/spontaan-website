@@ -8,13 +8,14 @@
   <title>Onderhoudsdetails | Spontaan</title>
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/ledenportaal.css">
+  <link rel="stylesheet" href="../css/onderhoudsrapportage.css?v=20261211-mobile2">
 </head>
-<body class="rapportage-pagina">
+<body class="rapportage-pagina maintenance-detail-page">
   <main class="rapportage-main">
     <section class="rapportage-dashboard-card">
       <h1 id="details-title">Onderhoudsdetails</h1>
       <p>
-        <a href="./rapportage.html">
+        <a class="maintenance-nav-button" href="./rapportage.html">
           Terug naar actuele rapportage
         </a>
       </p>
@@ -22,8 +23,8 @@
         Autorisatie wordt gecontroleerd.
       </p>
       <div id="details-content" hidden
-           class="rapportage-historie-scroll" tabindex="0">
-        <table class="rapportage-historietabel">
+           class="rapportage-historie-scroll maintenance-table-container" tabindex="0">
+        <table class="rapportage-historietabel maintenance-responsive-table">
           <thead><tr id="details-head"></tr></thead>
           <tbody id="details-rows"></tbody>
         </table>
@@ -36,5 +37,6 @@
   <script src="../js/auth.js"></script>
   <script src="./software-maintenance-view.js"></script>
   <script src="./onderhoudsdetails.js"></script>
+  <script src="./maintenance-table-labels.js?v=20261211"></script>
 </body>
 </html>
