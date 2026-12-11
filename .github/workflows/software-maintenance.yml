@@ -1,0 +1,37 @@
+name: Spontaan Software Maintenance
+
+on:
+  schedule:
+    - cron: '35 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spontaan-software-maintenance
+  cancel-in-progress: false
+
+jobs:
+  maintenance:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Measure software and security
+        env:
+          SPONTAAN_REPORTING_PUBLIC_KEY: ${{ secrets.SPONTAAN_REPORTING_PUBLIC_KEY }}
+          SPONTAAN_MAINTENANCE_TOKEN: ${{ secrets.SPONTAAN_MAINTENANCE_TOKEN }}
+        run: >-
+          node scripts/software-maintenance.cjs
+          test-output/maintenance/report.json
+          --publish

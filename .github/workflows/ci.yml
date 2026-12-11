@@ -291,3 +291,9 @@ jobs:
 
       - name: Audit development tooling
         run: npm audit --audit-level=high
+
+      - name: Audit Studio dependencies
+        run: npm --prefix studio audit --audit-level=high
+
+      - name: Validate software maintenance contract
+        run: node --test tests/software-maintenance.test.cjs
