@@ -180,3 +180,15 @@ Een mislukte of onvolledige meting mag nooit leiden tot
 automatisch afsluiten van bestaande acties.
 
 Er worden geen software-updates automatisch uitgevoerd.
+
+## Autorisatiecontract onderhoudsacties
+
+Supabase Auth gebruikt profiles.auth_user_id.
+De interne profielidentificatie profiles.id is geen
+Supabase Auth-identiteit.
+
+De bestaande managerguard en administratorguard worden
+hergebruikt zonder wijzigingen aan deze functies.
+
+De transactionele PostgreSQL-validatie gebruikt bestaande
+Auth-identiteiten en gesimuleerde JWT-claims.

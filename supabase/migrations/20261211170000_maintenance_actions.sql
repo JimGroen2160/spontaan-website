@@ -482,13 +482,7 @@ declare
     v_action spontaan_reporting_private.maintenance_actions%rowtype;
 begin
     if public.is_current_user_manager() is not true
-       or not exists (
-           select 1
-           from public.profiles
-           where id = auth.uid()
-             and role = 'admin'
-             and status = 'active'
-       )
+       or public.is_current_user_admin() is not true
     then
         raise exception 'Alleen administrator'
             using errcode = '42501';

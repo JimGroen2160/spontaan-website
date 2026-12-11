@@ -85,8 +85,15 @@ test("Onvolledige meting kan niet automatisch afsluiten", () => {
 });
 
 test("Afhandeling vereist server-side adminrol", () => {
-  assert.match(migration, /role = 'admin'/);
-  assert.match(migration, /id = auth.uid\(\)/);
+  assert.match(
+    migration,
+    /public\.is_current_user_admin\(\) is not true/
+  );
+
+  assert.doesNotMatch(
+    migration,
+    /where id = auth\.uid\(\)/
+  );
 });
 
 test("Gebruiker kan niet handmatig opgelost verklaren", () => {
