@@ -122,3 +122,57 @@ test("reset password guidance and warning placement", () => {
   assert.ok(form);
   assert.ok(form[0].includes('id="message"'));
 });
+
+const mailDir = path.join(root, "supabase/templates");
+const mailSettings = JSON.parse(
+  fs.readFileSync(path.join(mailDir, "mail-settings.json"), "utf8")
+);
+
+test("mail configuration contains exactly eleven additional templates", () => {
+  assert.equal(Object.keys(mailSettings.templates).length, 11);
+  assert.ok(!mailSettings.templates.invite);
+  assert.ok(!mailSettings.templates.recovery);
+});
+
+for (const [type, config] of Object.entries(mailSettings.templates)) {
+  test("Dutch Spontaan mail template: " + type, () => {
+    const html = fs.readFileSync(
+      path.join(mailDir, config.file), "utf8"
+    );
+
+    assert.ok(config.subject.startsWith("Spontaan - "));
+    assert.ok(html.includes('lang="nl"'));
+    assert.ok(html.includes("spontaan-logo.png"));
+    assert.ok(html.includes("#51198a"));
+    assert.ok(html.includes("font-weight:700"));
+    assert.ok(html.includes("text-decoration:underline"));
+    assert.ok(html.includes(">Beheerder</a>"));
+    assert.ok(html.includes("Zanggroep Spontaan"));
+
+    const variables = [...new Set(
+      html.match(/\{\{[^}]+\}\}/g) || []
+    )].sort();
+
+    assert.deepEqual(
+      variables,
+      [...config.requiredVariables].sort()
+    );
+
+    if (type.endsWith("_notification")) {
+      assert.ok(html.includes("#fff4e5"));
+      assert.ok(!html.includes("{{ .ConfirmationURL }}"));
+      assert.ok(!html.includes("{{ .Token }}"));
+    }
+
+    if (["confirmation", "email_change", "magic_link"].includes(type)) {
+      assert.ok(html.includes('href="{{ .ConfirmationURL }}"'));
+    }
+  });
+}
+
+test("only password and email change notifications are enabled by manifest", () => {
+  assert.deepEqual(
+    [...mailSettings.enableNotifications].sort(),
+    ["email_changed", "password_changed"]
+  );
+});
