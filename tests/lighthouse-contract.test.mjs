@@ -109,7 +109,7 @@ async function writeValidResults(resultsDir, overrides = {}) {
 }
 
 test('config bevat de volledige Lighthouse-paginamatrix en routeklassen', () => {
-  assert.equal(LIGHTHOUSE_VERSION, '13.4.1');
+  assert.equal(LIGHTHOUSE_VERSION, '13.8.0');
   assert.equal(LIGHTHOUSE_RESULTS_DIR, 'test-output/lighthouse');
   assert.equal(
     LIGHTHOUSE_CHROME_FLAGS,
@@ -506,7 +506,7 @@ test('verkeerde Lighthouse-versie faalt gesloten', async (t) => {
 
   assert.throws(
     () => validateLighthouseResults({resultsDir}),
-    /Lighthouse-versie 13\.4\.0 != 13\.4\.1/,
+    new RegExp(RegExp.escape(`Lighthouse-versie 13.4.0 != ${LIGHTHOUSE_VERSION}`)),
   );
 });
 

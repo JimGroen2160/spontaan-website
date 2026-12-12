@@ -2300,7 +2300,7 @@ function renderFriendCards(items) {
         class="friends-partner-link"
         href="${escapeHtml(friend.website)}"
         ${external ? 'rel="noopener noreferrer"' : ''}
-        aria-label="Bezoek de website van ${escapeHtml(friend.publicName)}"
+        aria-label="${escapeHtml([friend.publicName, friend.description, 'Bezoek de website'].filter(Boolean).join(' '))}"
       >
         ${content}
       </a>
