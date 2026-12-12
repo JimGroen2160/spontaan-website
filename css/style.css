@@ -4106,7 +4106,7 @@ button.agenda-calendar__day {
 }
 
 .agenda-calendar__day--outside {
-  opacity: 0.28;
+  color: #706b75;
 }
 
 .agenda-calendar__day--event {

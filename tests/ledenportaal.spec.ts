@@ -854,7 +854,7 @@ test(
         'button',
         {
           name:
-            'Download liedblad (PDF)',
+            'PDF - geen liedblad beschikbaar',
         },
       ).first(),
     ).toBeDisabled();
@@ -907,7 +907,7 @@ test(
         'button',
         {
           name:
-            'Download liedblad (PDF)',
+            'PDF - download liedblad',
         },
       );
 
@@ -1015,7 +1015,7 @@ test(
         'button',
         {
           name:
-            'Download liedblad (PDF)',
+            'PDF - download liedblad',
         },
       );
 
@@ -1739,7 +1739,7 @@ test(
         'button',
         {
           name:
-            'Download liedblad (PDF)',
+            'PDF - geen liedblad beschikbaar',
         },
       ),
     ).toBeDisabled();

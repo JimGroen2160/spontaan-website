@@ -36,9 +36,13 @@ test.describe('Vrienden van Spontaan', () => {
 
   test('biedt veilige en bruikbare externe sponsorlinks', async ({page}) => {
     const link = page.getByRole('link', {
-      name: 'Bezoek de website van [TEST] Bedrijf Een',
+      name: '[TEST] Bedrijf Een Een zichtbaar testbedrijf. Bezoek de website',
     });
 
+    await expect(link).toHaveCount(1);
+    await expect(link).toHaveAccessibleName(
+      '[TEST] Bedrijf Een Een zichtbaar testbedrijf. Bezoek de website',
+    );
     await expect(link).toHaveAttribute('href', 'https://example.com/');
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
 

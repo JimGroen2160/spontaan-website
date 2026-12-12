@@ -301,7 +301,9 @@
 
     pdfButton.setAttribute(
       'aria-label',
-      'Download liedblad (PDF)',
+      song.pdf_path
+        ? 'PDF - download liedblad'
+        : 'PDF - geen liedblad beschikbaar',
     );
 
     pdfButton.addEventListener(
