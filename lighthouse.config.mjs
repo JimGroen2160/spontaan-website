@@ -1,4 +1,4 @@
-export const LIGHTHOUSE_VERSION = '13.4.1';
+export const LIGHTHOUSE_VERSION = '13.8.0';
 export const LIGHTHOUSE_RESULTS_DIR = 'test-output/lighthouse';
 export const LIGHTHOUSE_CHROME_FLAGS =
   '--no-sandbox --disable-dev-shm-usage --headless=new';

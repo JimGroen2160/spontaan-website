@@ -28,21 +28,20 @@
   },
   "homepage": "https://github.com/JimGroen2160/spontaan-website#readme",
   "devDependencies": {
-    "@axe-core/playwright": "^4.11.1",
-    "@playwright/test": "1.65.0",
-    "@supabase/supabase-js": "^2.49.8",
-    "@types/node": "^25.5.0",
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0",
+    "@supabase/supabase-js": "2.120.0",
+    "@types/node": "24.19.5",
     "dotenv": "^16.4.5",
-    "lighthouse": "13.4.1"
+    "lighthouse": "13.8.0"
   },
   "overrides": {
     "tmp": "0.2.7",
-    "lighthouse@13.4.1": {
+    "lighthouse@13.8.0": {
       "puppeteer-core": {
-        ".": "25.13.0",
-        "ws": "8.23.1"
-      },
-      "ws": "7.5.14"
+        ".": "26.1.0",
+        "ws": "8.23.2"
+      }
     }
   }
 }
