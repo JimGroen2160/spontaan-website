@@ -112,6 +112,9 @@ jobs:
       - name: Validate mobile maintenance reporting
         run: node --test tests/maintenance-mobile-labels.test.cjs
 
+      - name: Validate maintenance policy in browsers
+        run: node --test tests/maintenance-policy-browser.test.cjs
+
       - name: Validate text encoding
         run: npm run test:encoding
 
@@ -299,4 +302,4 @@ jobs:
         run: npm --prefix studio audit --audit-level=high
 
       - name: Validate software maintenance contract
-        run: node --test tests/software-maintenance.test.cjs tests/software-risk.test.cjs tests/software-maintenance-view.test.cjs tests/maintenance-actions.test.cjs tests/maintenance-reconciliation.test.cjs
+        run: node --test tests/software-maintenance.test.cjs tests/software-risk.test.cjs tests/software-maintenance-view.test.cjs tests/maintenance-actions.test.cjs tests/maintenance-reconciliation.test.cjs tests/software-maintenance-policy.test.cjs
