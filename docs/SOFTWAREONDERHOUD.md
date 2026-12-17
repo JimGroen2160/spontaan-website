@@ -10,7 +10,7 @@
 - Technisch onderhoud wordt buiten de rapportage uitgevoerd.
 - Ontbrekende metingen worden niet als nul gepresenteerd.
 
-## Openstaande beveiligingsmeldingen
+## Historische beveiligingsmeldingen - opgelost
 
 Baseline 11 december 2026:
 
@@ -21,7 +21,11 @@ Baseline 11 december 2026:
 - Geen geforceerde overrides of ongecontroleerde downgrades.
 - Werkelijke blootstelling vereist aanvullende beoordeling.
 
-Herbeoordeling bij een compatibele upstream-correctie.
+De herstelroute is op 12 december 2026 geaccepteerd
+en via PR 124 gepubliceerd.
+
+De onderhoudsmeting van die datum bevestigde nul
+openstaande Dependabot-meldingen.
 
 ## Uitgesteld onderhoud
 
@@ -37,8 +41,10 @@ onderhoudstoken en de bestaande rapportage-public-key.
 De workflow vereist geen service-role-key en schrijft
 uitsluitend softwaremetingen via de daarvoor bestemde RPC.
 
-Voor productieactivatie moet de databasemigratie worden
-gevalideerd en het afzonderlijke onderhoudstoken worden ingericht.
+De onderhoudsworkflow is operationeel in productie.
+De reguliere workflow gebruikt bestaande credentials.
+Voor normale rapportage is geen nieuw persoonlijk
+Supabase Access Token vereist.
 
 Controleer de beschikbare GitHub Actions-quota.
 
@@ -52,7 +58,16 @@ Eerder geaccepteerde handmatige tests worden niet herhaald.
 
 ## Risicogestuurd onderhoud
 
-Beleidsversie 1.
+Beleidsversie 2, gepubliceerd op 17 december 2026.
+
+Beschikbare major-updates worden onderscheiden van
+actieve onderhoudsachterstand.
+
+Versiegebonden onderhoudsbesluiten vereisen een
+volledige actuele meting en passende beveiligingsstatus.
+
+Nieuwe versies, verlopen besluiten en relevante
+beveiligingsinformatie vereisen herbeoordeling.
 
 De beoordeling onderscheidt:
 
@@ -66,7 +81,7 @@ De beoordeling onderscheidt:
 
 - Groen: geen bekende afwijkingen.
 - Geel: reguliere updates of lagere beveiligingsmeldingen.
-- Oranje: major-update, ingrijpende herstelroute of cumulatie.
+- Oranje: niet-beoordeelde major-update, ingrijpende herstelroute of cumulatie.
 - Rood: hoge of kritieke beveiligingsmeldingen.
 - Onbekend: ontbrekende of verouderde metingen.
 
@@ -136,8 +151,9 @@ Onderzoek 11 december 2026:
 - https://www.sanity.io/docs/help/upgrade-packages
 
 Voor css-what is 8.1.0 de bekende herstelversie.
-Een compatibele herstelroute binnen de huidige Studio-keten
-is nog niet aangetoond.
+Dit beschrijft de historische situatie van 11 december 2026.
+Op 12 december is een compatibele herstelroute
+gevalideerd en gepubliceerd.
 
 De bekende kwetsbaarheden zijn medium.
 De gezamenlijke onderhoudsprioriteit is hoog.
@@ -192,3 +208,49 @@ hergebruikt zonder wijzigingen aan deze functies.
 
 De transactionele PostgreSQL-validatie gebruikt bestaande
 Auth-identiteiten en gesimuleerde JWT-claims.
+
+## Vrijgave V22 - 17 december 2026
+
+- Pull request: 125.
+- Productiecommit: 7493dbf8b2b4af5e2006bad0fd3c382ddc2d409a.
+- GitHub CI: 50004806897, geslaagd.
+- Onderhoudsworkflow: 50017355539, geslaagd.
+- Productiesmoketest: 4/4 geslaagd.
+- Functionele rapportageacceptatie: geslaagd.
+- Geen nieuwe databasemigraties.
+- Nieuwe transactionele databasevalidatie niet uitgevoerd.
+- Restrisico expliciet geaccepteerd bij productievrijgave.
+
+### Onderhoudsbesluiten
+
+- Node.js-types: runtime-major 24 volgen.
+- dotenv: compatibiliteitsonderzoek voor 31 januari 2027.
+- Sanity Studio en Vision: gezamenlijk onderzoek voor
+  31 januari 2027.
+- TypeScript: herbeoordeling uiterlijk 31 maart 2027.
+- Reguliere updates: gebundeld onderhoud.
+
+Een geplande beleidsbeoordeling is geen afgeronde upgrade.
+Een afgesloten generieke major-melding betekent niet dat
+alle onderliggende updates zijn uitgevoerd.
+
+### Termijnweergave
+
+Een specifieke beleidsdatum vervangt bij prioriteit middel
+de generieke termijn van 30 dagen.
+
+De termijnen voor hoge, kritieke en onbekende risico's
+blijven van toepassing.
+
+Handmatig uitstel blijft gebonden aan de bestaande
+server-side autorisatie en de maximale termijn van 90 dagen.
+
+### Structurele uitvoeringsafspraken
+
+- PowerShell 5.1 in VS Code.
+- Afzonderlijke werkmappen voor Spontaan en Evidasure.
+- Geen automatische package-upgrades.
+- Eerder gevalideerd bewijs hergebruiken bij ongewijzigde scope.
+- Geen tijdelijke toegangstokens opslaan in documentatie.
+- Acceptatiebewijs koppelen aan kandidaatcommit.
+- Onderhoudshistorie behouden.
