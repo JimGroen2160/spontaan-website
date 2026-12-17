@@ -1,0 +1,27 @@
+[
+    {
+        "subject":  "Onderhoudsachterstand",
+        "status":  "In behandeling",
+        "reviewBefore":  "2027-01-16",
+        "rationale":  "Vier reguliere updates bundelen in de volgende onderhoudsronde."
+    },
+    {
+        "subject":  "dotenv",
+        "status":  "Uitgesteld",
+        "reviewBefore":  "2027-01-31",
+        "rationale":  "Configuratiegedrag en omgevingsscheiding eerst onderzoeken."
+    },
+    {
+        "subject":  "Sanity Studio en Vision",
+        "status":  "Uitgesteld",
+        "reviewBefore":  "2027-01-31",
+        "rationale":  "Gezamenlijke migratie na compatibiliteitsonderzoek en CMS-regressie."
+    },
+    {
+        "subject":  "TypeScript",
+        "status":  "Uitgesteld",
+        "reviewBefore":  "2027-03-15",
+        "policyDate":  "2027-03-31",
+        "rationale":  "Compiler- en toolingcompatibiliteit onderzoeken. Eerdere administratieve beoordeling vanwege maximale uitsteltermijn van 90 dagen."
+    }
+]

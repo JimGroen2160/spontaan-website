@@ -1,0 +1,2 @@
+# Preserve validated v0.89 document bytes.
+* -text -filter -ident -working-tree-encoding

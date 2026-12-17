@@ -1,0 +1,67 @@
+[
+  {
+    "file": "README.md",
+    "bytes": 1459,
+    "sha256": "5E3F87AAA664E0C4961A378B2A9FB294A60747E520EA7949A389AFA32058A06D"
+  },
+  {
+    "file": "cms_acceptatiecheckpoint_20261217_v089.docx",
+    "bytes": 38832,
+    "sha256": "70EDEF23A0663C11C0C8DDF1F6573145959C6C62DED841E7597408779400A7AF"
+  },
+  {
+    "file": "devsecops_20261217_v089.docx",
+    "bytes": 38889,
+    "sha256": "5CB758EC5EE49FF95A17559EE1A91107AE5C6DFCF9606C6DE25E208829861F14"
+  },
+  {
+    "file": "documentatie-status.json",
+    "bytes": 499,
+    "sha256": "8CA1954B7658943D2EF113CC31F469548E8DF5E10156E01F672E14584E19725D"
+  },
+  {
+    "file": "log_20261217_v05_v089.docx",
+    "bytes": 38838,
+    "sha256": "B799CAE23906CCFD4E7B4629F716930FF8940BAAB25538FEAB7BBE5649CE02EA"
+  },
+  {
+    "file": "onderhoudsbesluiten-v23.json",
+    "bytes": 985,
+    "sha256": "5A25067C2CB4B92252DFB5F9A07D7BBDDCA34F91E932C1CDDE0198AA60F7AC7F"
+  },
+  {
+    "file": "ontwikkelprompt_20261217_v089.docx",
+    "bytes": 39089,
+    "sha256": "5A8F362ECB9A51045192ADFB1E52415E0FD959D11CC5C6EDB23525340864DF02"
+  },
+  {
+    "file": "overdracht_nieuwe_chat_20261217_v089.docx",
+    "bytes": 39123,
+    "sha256": "453468652156F9537CDB9FE843E48C4583508FDA245436E33A92ABE4B002D2A0"
+  },
+  {
+    "file": "project_20261217_v089.docx",
+    "bytes": 39082,
+    "sha256": "7CDD0BCCAF797E33F5F59C9D284B6ED42C2202B6415ABE86EDC08C81CA050675"
+  },
+  {
+    "file": "rules_spontaan_20261217_v089.docx",
+    "bytes": 38986,
+    "sha256": "EF6B8B6DA16B5AA90E14B301F9315D66849A7C97F5A0C5C9AE781373A7714FF5"
+  },
+  {
+    "file": "stappenplan_20261217_v089.docx",
+    "bytes": 38818,
+    "sha256": "EFF82FCE4E1AB71A82A06067A776BDE7644146FE9E4F3AA855FFEB2D8A56B1F3"
+  },
+  {
+    "file": "technisch_ontwerp_cms_publicatieketen_20261217_v089.docx",
+    "bytes": 38928,
+    "sha256": "24868FAEDE8C7C442823813EF456B353561F7875BFC896F5DBD1476C136B7FEB"
+  },
+  {
+    "file": "vrijgavebewijs-v23.json",
+    "bytes": 557,
+    "sha256": "74F27EF49E9A01D4F693DB274A7A302DAD1D3802B7741F71A346A0D2D06E7011"
+  }
+]

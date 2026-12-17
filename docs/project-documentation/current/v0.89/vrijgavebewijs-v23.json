@@ -1,0 +1,18 @@
+{
+  "candidate": "11a5875d602c7b7a890ccecff19d78fdc9ae242f",
+  "productionCommit": "22ac9ff15614e52ae386f49897067bcb452e6377",
+  "pullRequest": 126,
+  "ciRun": 50019765933,
+  "ciPassed": true,
+  "merged": true,
+  "deploymentPassed": true,
+  "smokePassed": true,
+  "reportingAccepted": true,
+  "decisionsAccepted": true,
+  "technicalClosure": true,
+  "administrativeClosure": true,
+  "databaseValidation": false,
+  "databaseMigration": false,
+  "packageUpdates": false,
+  "archiveSha256": "A16599CC8D982E136DEECFD901BC5FF13AF51F117758E89CE2F53B9DB3010E7D"
+}
