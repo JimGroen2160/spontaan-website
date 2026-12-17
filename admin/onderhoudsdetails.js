@@ -111,10 +111,20 @@
             "Onderdeel","Software",
             "Huidig","Beschikbaar","Advies"
           ],
-          data.latest.packages.map(item => [
-            item.area, item.package,
-            item.current, item.latest, item.advice
-          ])
+          data.latest.packages.map(item => {
+            const assessment = data.latest.risk?.assessments?.find(
+              p => p.area === item.area && p.package === item.package
+            );
+            const advice = assessment
+              ? assessment.reason +
+                " | Voorlopig behouden: " + assessment.recommended +
+                (assessment.reviewBefore
+                  ? " | Herbeoordeling: " + assessment.reviewBefore
+                  : "")
+              : item.advice;
+            return [item.area, item.package,
+              item.current, item.latest, advice];
+          })
         );
 
         return;

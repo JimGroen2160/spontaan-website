@@ -187,6 +187,7 @@ async function main() {
 
   const report = {
     schemaVersion: 1,
+    runtimeMajor: Number(process.versions.node.split(".")[0]),
     checkedAt: new Date().toISOString(),
     commit,
     packages,

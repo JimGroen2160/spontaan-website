@@ -318,7 +318,7 @@
 
       add(code, {
         level: signal.level,
-        subject: signal.category,
+        subject: signal.subject || signal.category,
         finding: signal.reason,
         action: signal.advice
       });

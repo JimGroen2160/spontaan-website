@@ -1,7 +1,9 @@
 "use strict";
 
+const { assessPackages, majorUpdate } = require("./software-maintenance-policy.cjs");
+
 const POLICY = Object.freeze({
-  version: 1,
+  version: 2,
   relatedAdvisories: 3,
   relatedUpdates: 3,
   areaBacklog: 5,
@@ -33,18 +35,36 @@ function assessRisk(report, now = Date.now()) {
     });
   }
 
-  const updates = packages.filter(
+  const assessments = assessPackages(report, now);
+  const availableUpdates = packages.filter(
     p => p.current && p.latest &&
       p.current !== p.latest
   );
+  const updates = assessments.filter(p => p.backlog);
 
-  const majorUpdates = updates.filter(p => {
-    const before = /^\d+/.exec(p.current);
-    const after = /^\d+/.exec(p.latest);
+  const majorUpdates = updates.filter(majorUpdate);
 
-    return before && after &&
-      Number(after[0]) > Number(before[0]);
-  });
+  const planned = new Map();
+
+  for (const item of assessments) {
+    if (item.disposition !== "planned-review") continue;
+    if (!planned.has(item.group)) planned.set(item.group, []);
+    planned.get(item.group).push(item);
+  }
+
+  for (const [group, items] of planned) {
+    add(
+      "planned-review-" + group,
+      "yellow",
+      "Gepland compatibiliteitsonderzoek",
+      items.map(p => p.package + ": " + p.current +
+        " -> " + p.latest).join("; "),
+      "Upgradecompatibiliteit is nog niet bewezen.",
+      items.map(p => p.reason).join(" ") +
+        " Herbeoordelen uiterlijk " + items[0].reviewBefore + "."
+    );
+    signals[signals.length - 1].subject = group;
+  }
 
   const advisories = new Map();
 
@@ -288,6 +308,9 @@ function assessRisk(report, now = Date.now()) {
     stale,
     updateCount: updates.length,
     majorCount: majorUpdates.length,
+    availableUpdateCount: availableUpdates.length,
+    availableMajorCount: availableUpdates.filter(majorUpdate).length,
+    assessments,
     advisoryCount: advisories.size,
     signals
   };
