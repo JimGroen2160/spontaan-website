@@ -313,6 +313,39 @@ for (const [name, engine] of [
 
           assert.doesNotMatch(text, /Major-updates/);
 
+          for (const [subject, date] of [
+            ["dotenv", "2027-01-31"],
+            ["Sanity Studio en Vision", "2027-01-31"],
+            ["TypeScript", "2027-03-31"]
+          ]) {
+            const row = page.locator(
+              "#maintenance-actions tr"
+            ).filter({ hasText: subject });
+
+            assert.equal(await row.count(), 1);
+
+            const recommendation = await row
+              .locator("td").nth(3).textContent();
+
+            assert.ok(recommendation.includes(date));
+
+            assert.ok(
+              !recommendation.includes("Binnen 30 dagen"),
+              "Duplicate deadline: " + subject
+            );
+          }
+
+          const regular = page.locator(
+            "#maintenance-actions tr"
+          ).filter({
+            hasText: "Onderhoudsachterstand"
+          });
+
+          assert.match(
+            await regular.locator("td").nth(3).textContent(),
+            /Binnen 30 dagen/
+          );
+
           const buttons = await page.locator(
             "#maintenance-actions button"
           ).count();
