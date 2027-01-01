@@ -58,7 +58,7 @@
                                        "isFeatured":  true,
                                        "sortOrder":  10,
                                        "publishFrom":  "2026-01-01T00:00:00.000Z",
-                                       "publishUntil":  "2027-01-01T00:00:00.000Z"
+                                       "publishUntil":  null
                                    },
                                    {
                                        "_id":  "friend-organisatie-twee",
