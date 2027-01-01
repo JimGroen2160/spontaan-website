@@ -475,6 +475,38 @@ test(
         runtimeConfig,
         /"environment":"production"/,
       );
+
+      // PRD_PHYSICAL_OUTPUT_CHECK
+      const {access, readdir} = await import('node:fs/promises');
+
+      for (const relativePath of ["data/friends-fallback.json","data/repertoire-fallback.json","data/rapportage-demo.json","data/test-repertoire-helder.wav","data/test-repertoire-warm.wav","images/friends/demo-sponsors"]) {
+        const target = outputDirectory + '/' + relativePath;
+
+
+        await assert.rejects(
+          access(target),
+          {code: 'ENOENT'},
+          'Forbidden production asset: ' + relativePath,
+        );
+
+      }
+
+
+      const entries = await readdir(outputDirectory, {
+        recursive: true,
+        withFileTypes: true,
+      });
+
+      for (const entry of entries) {
+        assert.doesNotMatch(
+          entry.name,
+          /^(?:demo-|test-)|rapportage-demo/i,
+          'Unexpected test asset: ' + entry.name,
+        );
+      }
+
+
+      console.log('PRD_PHYSICAL_OUTPUT_CHECK: PASS');
     } finally {
       await rm(outputDirectory, {
         recursive: true,
@@ -846,6 +878,21 @@ test(
         runtimeConfig,
         /"environment":"preview"/,
       );
+
+      // PREVIEW_PHYSICAL_OUTPUT_CHECK
+      const {access, readdir} = await import('node:fs/promises');
+
+      for (const relativePath of ["data/friends-fallback.json","data/repertoire-fallback.json","data/rapportage-demo.json","data/test-repertoire-helder.wav","data/test-repertoire-warm.wav","images/friends/demo-sponsors"]) {
+        const target = outputDirectory + '/' + relativePath;
+
+
+        await access(target);
+
+      }
+
+
+
+      console.log('PREVIEW_PHYSICAL_OUTPUT_CHECK: PASS');
     } finally {
       await rm(testRoot, {
         recursive: true,
