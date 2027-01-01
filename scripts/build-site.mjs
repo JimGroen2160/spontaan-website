@@ -289,7 +289,7 @@ export const REPERTOIRE_QUERY = `{
     "heroImageDimensions": heroImage.asset->metadata.dimensions,
     "heroImageCrop": heroImage.crop,
     "heroImageHotspot": heroImage.hotspot,
-    "featuredItemId": featuredItem->_id,
+    "featuredItemId": featuredItem._ref, repertoirePending,
     worldsTitle, worldsIntro,
     worlds[] {
       number, title, description,
@@ -297,10 +297,10 @@ export const REPERTOIRE_QUERY = `{
       "imageAltManaged": image.alt,
       "imageGlowManaged": image.glow,
       "imageUrl": image.asset->url,
-      "itemIds": items[]->_id
+      "itemIds": items[]._ref
     },
     processTitle, processSteps[] {title, description},
-    selectionTitle, "selectionItemIds": selectionItems[]->_id,
+    selectionTitle, "selectionItemIds": selectionItems[]._ref,
     quote, quoteAttribution,
     quoteImageAlt, quoteImageGlow,
     "quoteImageAltManaged": quoteImage.alt,
@@ -1233,6 +1233,7 @@ export function normalizeRepertoireContent(value = {}) {
         'normal',
       ),
       featuredItemId: text(page.featuredItemId, 120),
+      repertoirePending: page.repertoirePending === true,
       featuredImageUrl:
         safeUrl(page.featuredImageUrl, ['image', 'local']) ||
         REPERTOIRE_IMAGE_DEFAULTS.featuredImageUrl,
@@ -1284,6 +1285,24 @@ export function normalizeRepertoireContent(value = {}) {
 
 export function validateRepertoireContent(content) {
   const {page, items} = content;
+
+  if (page.repertoirePending === true) {
+    if (
+      items.length !== 0 ||
+      page.featuredItemId ||
+      page.selectionItemIds.length !== 0 ||
+      page.worlds.some(world => world.itemIds.length !== 0)
+    ) {
+      throw new Error('Leeg repertoire bevat onverwachte verwijzingen');
+    }
+
+    if (!page.heroTitle || !page.heroSubtitle || !page.heroImageUrl ||
+        !page.secondaryButtonLabel || !page.secondaryButtonLink) {
+      throw new Error('Lege repertoirepagina is onvolledig');
+    }
+
+    return {byId: new Map(), featured: null};
+  }
   const requiredText = [
     page.heroTitle, page.heroSubtitle, page.heroImageUrl, page.featuredItemId,
     page.worldsTitle, page.worldsIntro, page.processTitle, page.selectionTitle,
@@ -2200,7 +2219,15 @@ export function renderRepertoirePage(template, originalContent, source) {
   const tags = page.selectionItemIds.map((id) => `<span>${escapeHtml(byId.get(id).title)}</span>`).join('');
   const heroDecor = '<div class="repertoire-hero__decor" aria-hidden="true"><span class="repertoire-hero__note repertoire-hero__note--one">♪</span><span class="repertoire-hero__note repertoire-hero__note--two">♫</span><span class="repertoire-hero__note repertoire-hero__note--three">♪</span><span class="repertoire-hero__waveform"></span><span class="repertoire-hero__sheet"></span></div>';
   const header = `<header class="repertoire-hero" data-public-hero data-hero-glow="${escapeHtml(page.heroGlow)}"><div class="public-hero-glow" aria-hidden="true"></div>${image(heroImage.url, page.heroImageAlt, 1920, 1080, 'eager', ' class="repertoire-hero__image" fetchpriority="high"' + heroPositionAttribute)}${heroDecor}<div class="repertoire-hero__content"><p class="repertoire-breadcrumb">Home / Muziek en repertoire</p><h1>${escapeHtml(page.heroTitle)}</h1><p>${escapeHtml(page.heroSubtitle)}</p></div></header>`;
-  const main = `<main class="repertoire-page">
+  const main = !featuredItem
+    ? `<main class="repertoire-page"><section class="repertoire-section">
+        <div class="repertoire-heading">
+          <h2>Muziek en repertoire</h2>
+          <p>Op deze pagina zijn nog geen repertoirefragmenten gepubliceerd.</p>
+          <a class="btn" href="${escapeHtml(page.secondaryButtonLink)}">${escapeHtml(page.secondaryButtonLabel)}</a>
+        </div>
+      </section></main>`
+    : `<main class="repertoire-page">
     <section class="repertoire-feature" aria-labelledby="repertoire-feature-title"><div class="repertoire-feature__visual" data-image-glow="${escapeHtml(page.featuredImageGlow)}">${image(page.featuredImageUrl, page.featuredImageAlt, 1200, 900, 'eager')}</div><div class="repertoire-feature__content"><p class="repertoire-label">Verhaal</p><h2 id="repertoire-feature-title">Uitgelicht: muziek met een verhaal</h2><h3>${escapeHtml(featuredItem.title)}</h3><p>${escapeHtml(featuredItem.story)}</p><div class="repertoire-actions"><a class="btn" href="#muziekstuk-proces">Lees het verhaal</a><a class="btn btn--secondary" href="#onze-muziek">In ons repertoire</a></div></div></section>
     <section id="onze-muziek" class="repertoire-section" aria-labelledby="repertoire-worlds-title"><div class="repertoire-heading"><h2 id="repertoire-worlds-title">${escapeHtml(page.worldsTitle)}</h2><p>${escapeHtml(page.worldsIntro)}</p></div><div class="repertoire-worlds">${worlds}</div></section>
     <section id="luister-mee" class="repertoire-section" aria-labelledby="listen-title"><div class="repertoire-heading"><h2 id="listen-title">Luister mee</h2><p>Ontdek deze greep uit ons repertoire.</p></div><div class="repertoire-audio-grid" id="featured-audio">${audioItems.map(repertoireAudioCard).join('')}</div></section>
