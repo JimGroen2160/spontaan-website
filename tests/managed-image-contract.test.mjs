@@ -122,6 +122,6 @@ test('managed image maakt afbeelding verplicht configureerbaar', () => {
 
   assert.match(
     managedImage,
-    /validation:\s*\(rule\)\s*=>\s*rule\.required\(\)/,
+    /validation:\s*\(rule(?::\s*ImageRule)?\)\s*=>\s*rule\.required\(\)/,
   )
 })

@@ -109,7 +109,7 @@ async function writeValidResults(resultsDir, overrides = {}) {
 }
 
 test('config bevat de volledige Lighthouse-paginamatrix en routeklassen', () => {
-  assert.equal(LIGHTHOUSE_VERSION, '13.8.0');
+  assert.equal(LIGHTHOUSE_VERSION, '13.9.1');
   assert.equal(LIGHTHOUSE_RESULTS_DIR, 'test-output/lighthouse');
   assert.equal(
     LIGHTHOUSE_CHROME_FLAGS,
