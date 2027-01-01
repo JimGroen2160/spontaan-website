@@ -418,7 +418,7 @@ test.describe('Nieuwsoverzicht en nieuwsdetail', () => {
 
   test('detailnavigatie toont het gekozen bericht met de juiste afbeelding', async ({ page }) => {
     await page
-      .getByRole('link', { name: 'Lees meer over nieuwe leden bij Spontaan' })
+      .getByRole('link', { name: 'Lees verder - Lees meer over nieuwe leden bij Spontaan' })
       .click();
 
     await expect(page).toHaveURL(

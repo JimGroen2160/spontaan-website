@@ -17,18 +17,18 @@
                      "sanity"
                  ],
     "dependencies":  {
-                         "@sanity/vision":  "6.28.2",
+                         "@sanity/vision":  "7.1.0",
                          "react":  "19.3.1",
                          "react-dom":  "19.3.1",
-                         "sanity":  "6.28.2",
+                         "sanity":  "7.1.0",
                          "styled-components":  "6.7.0"
                      },
     "devDependencies":  {
                             "@sanity/eslint-config-studio":  "7.0.0",
-                            "@types/react":  "19.3.3",
+                            "@types/react":  "19.3.4",
                             "eslint":  "10.17.0",
-                            "prettier":  "3.10.2",
-                            "typescript":  "5.9.3"
+                            "prettier":  "3.10.3",
+                            "typescript":  "6.0.3"
                         },
     "prettier":  {
                      "bracketSpacing":  false,
@@ -39,19 +39,19 @@
     "overrides":  {
                       "@vercel/frameworks":  {
                                                  "smol-toml":  "1.9.1",
-                                                 "js-yaml":  "3.15.2"
+                                                 "js-yaml":  "3.15.3"
                                              },
                       "@oclif/core":  {
-                                          "minimatch":  "^11.0.1"
+                                          "minimatch":  "11.0.33"
                                       },
                       "@typescript-eslint/typescript-estree":  {
-                                                                   "minimatch":  "^11.0.1"
+                                                                   "minimatch":  "11.0.33"
                                                                },
                       "skills":  {
-                                     "tar":  "8.1.5"
+                                     "tar":  "8.2.4"
                                  },
                       "@module-federation/dts-plugin":  {
-                                                            "ws":  "8.23.1"
+                                                            "ws":  "8.23.4"
                                                         },
                       "cross-spawn":  "7.1.1"
                   }

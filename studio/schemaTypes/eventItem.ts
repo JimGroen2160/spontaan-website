@@ -28,7 +28,7 @@ export const eventItem = defineType({
       type: 'datetime',
       validation: (rule) =>
         rule.required().custom((endAt, context) => {
-          const startAt = context.parent?.startAt
+          const startAt = (context.parent as {startAt?: unknown} | undefined)?.startAt
 
           if (!endAt || typeof startAt !== 'string') {
             return true
@@ -108,7 +108,7 @@ export const eventItem = defineType({
       description: 'Vul dit in wanneer een afbeelding wordt gebruikt.',
       validation: (rule) =>
         rule.custom((altText, context) => {
-          const hasImage = Boolean(context.parent?.mainImage)
+          const hasImage = Boolean((context.parent as {mainImage?: unknown} | undefined)?.mainImage)
 
           if (!hasImage) {
             return true

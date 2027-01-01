@@ -254,3 +254,32 @@ server-side autorisatie en de maximale termijn van 90 dagen.
 - Geen tijdelijke toegangstokens opslaan in documentatie.
 - Acceptatiebewijs koppelen aan kandidaatcommit.
 - Onderhoudshistorie behouden.
+
+## Onderhoudskandidaat 1 januari 2027 (nog niet vrijgegeven)
+
+- Basis: GitHub main `22ac9ff15614e52ae386f49897067bcb452e6377`.
+- Website: Playwright 1.66.1, Supabase JS 2.121.0, dotenv 18.0.10,
+  Lighthouse 13.9.1 en ws 8.23.4; Puppeteer Core 26.3.0 via Lighthouse.
+- Studio: Sanity en Vision 7.1.0, React-types 19.3.4, Prettier 3.10.3,
+  TypeScript 6.0.3, js-yaml 3.15.3, minimatch 11.0.33, tar 8.2.4 en ws 8.23.4.
+- TypeScript 7.1.2 is beproefd maar faalt in bestaande ESLint-tooling;
+  TypeScript 6.0.3 voldoet aan de peer range van typescript-eslint.
+- Node.js 24.24.0 en bijbehorende typen 24.19.5 behouden conform beleid.
+- Lokale npm-audit: website 1 naar 0, Studio 17 naar 0 pakketrecords.
+- Gerichte Node-regressie 204/204; aanvullende Studio-/schemacontracten
+  35/35; CMS-fixtureregressie 58/58; overige contract- en regresstests
+  184/184; totaal 481/481. Studio TypeScript- en ESLint-controles geslaagd.
+- Websitebuild met lokale testfixtures geslaagd; geen productiemetingen.
+- Sanity Studio-build geslaagd met development- en production-configuratie,
+  schone HOME, zonder gebruikerscredentials en met telemetry uitgeschakeld.
+- Schone offline npm ci (zonder lifecycle-scripts) geslaagd voor website
+  en Studio. Lockbestanden reproduceerbaar.
+- Playwright ontdekt 549 tests (zonder live auth/rapportage) en 12
+  media-fallbacktests. Node .test.cjs-bestanden zijn uitgesloten van
+  Playwright-discovery; de afzonderlijke node --test-opdrachten blijven.
+- Live auth/rapportage-discovery vereist bestaande testcredentials;
+  deze ontbreken lokaal.
+- Playwright-browserdownload geblokkeerd; volledige browserregressie,
+  live CMS-regressie, CI en productieacceptatie nog vereist.
+- Geen automatische merge, databasewijzigingen of productievrijgave.
+- Onderhoudsacties op de live rapportage pas sluiten na geverifieerde vrijgave.

@@ -2927,6 +2927,10 @@ function productionTestDataReasons(document) {
     reasons.push('_id=test-*');
   }
 
+  if (/^demo-/i.test(id)) {
+    reasons.push('_id=demo-*');
+  }
+
   if (/-demo-/i.test(id)) {
     reasons.push('_id=*-demo-*');
   }
@@ -2998,21 +3002,6 @@ export function assertNoProductionTestData(
         reasons.join(', '),
     )
     .join('\n');
-
-  const allowProductionAcceptanceData =
-    environment
-      .ALLOW_PRODUCTION_ACCEPTANCE_DATA
-      ?.trim() === 'true';
-
-  if (allowProductionAcceptanceData) {
-    console.warn(
-      'Production-testdata-guard WAARSCHUWING: ' +
-      'tijdelijke acceptatiedata toegestaan:\n' +
-      violationReport,
-    );
-
-    return documents;
-  }
 
   throw new Error(
     'Production-testdata-guard geblokkeerd:\n' +
@@ -3336,10 +3325,35 @@ async function prepareStrictCmsContent(
   }
 }
 
+const PRODUCTION_EXCLUDED_PATHS = Object.freeze([
+  'data/friends-fallback.json',
+  'data/repertoire-fallback.json',
+  'data/rapportage-demo.json',
+  'data/test-repertoire-helder.wav',
+  'data/test-repertoire-warm.wav',
+  'images/friends/demo-sponsors',
+]);
+
 async function copyPublicSite() {
+  const production =
+    resolveRuntimeConfig().environment === 'production';
+
+  const filter = (source) => {
+    if (!production) return true;
+
+    const path = source
+      .slice(ROOT.length + 1)
+      .replace(/\\/g, '/');
+
+    return !PRODUCTION_EXCLUDED_PATHS.some(
+      excluded =>
+        path === excluded ||
+        path.startsWith(excluded + '/')
+    );
+  };
   await rm(OUTPUT, {recursive: true, force: true});
   await mkdir(OUTPUT, {recursive: true});
-  for (const directory of PUBLIC_DIRECTORIES) await cp(resolve(ROOT, directory), resolve(OUTPUT, directory), {recursive: true});
+  for (const directory of PUBLIC_DIRECTORIES) await cp(resolve(ROOT, directory), resolve(OUTPUT, directory), {recursive: true, filter});
   for (const file of PUBLIC_FILES) await cp(resolve(ROOT, file), resolve(OUTPUT, file));
 }
 

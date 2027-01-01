@@ -1,4 +1,4 @@
-import {defineField} from 'sanity'
+import {defineField, type ImageRule} from 'sanity'
 import {
   imageGlowField,
   type ImageGlowValue,
@@ -39,7 +39,7 @@ export function managedImageField({
     },
     ...(required
       ? {
-          validation: (rule) => rule.required(),
+          validation: (rule: ImageRule) => rule.required(),
         }
       : {}),
     fields: [

@@ -124,26 +124,36 @@ test(
 );
 
 test(
-  'Production staat tijdelijke acceptatiedata alleen toe met expliciete vlag',
+  'Production blocks test data even with acceptance flag',
   () => {
-    assert.doesNotThrow(() =>
-      assertNoProductionTestData(
-        [
-          {
-            _id: 'friend-demo-aurello',
-            _type: 'friendItem',
-            isTestData: true,
-          },
-        ],
+    assert.throws(
+      () => assertNoProductionTestData(
+        [{
+          _id: 'friend-demo-aurello',
+          _type: 'friendItem',
+          isTestData: true,
+        }],
         PRODUCTION,
-        {
-          ALLOW_PRODUCTION_ACCEPTANCE_DATA:
-            'true',
-        },
+        {ALLOW_PRODUCTION_ACCEPTANCE_DATA: 'true'},
       ),
+      /Production-testdata-guard geblokkeerd/,
     );
   },
 );
+
+test(
+  'Production blocks demo-prefix identifiers',
+  () => {
+    assert.throws(
+      () => assertNoProductionTestData(
+        [{_id: 'demo-aurello', _type: 'friendItem'}],
+        PRODUCTION,
+      ),
+      /Production-testdata-guard geblokkeerd/,
+    );
+  },
+);
+
 
 test(
   'Production accepteert geen alternatieve waarde voor acceptatiedatavlag',
