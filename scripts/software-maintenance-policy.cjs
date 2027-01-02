@@ -51,6 +51,22 @@ const RULES = [
     group: "TypeScript",
     reviewBefore: "2027-03-31",
     reason: "Compiler- en toolingcompatibiliteit onderzoeken."
+  },
+  {
+    package: "typescript",
+    area: "Studio",
+    current: "6.0.3",
+    latest: "7.1.2",
+    kind: "compatible-hold",
+    group: "TypeScript 6-compatibiliteit",
+    runtimeMajor: 24,
+    reviewBefore: "2027-03-31",
+    reason: "TypeScript 7.1.2 is beproefd maar faalt in bestaande ESLint-tooling; typescript-eslint 8.79.0 vereist TypeScript >=4.8.4 <6.1.0.",
+    requires: [
+      { area: "Studio", package: "sanity", current: "7.1.0", latest: "7.1.0" },
+      { area: "Studio", package: "@sanity/eslint-config-studio", current: "7.0.0", latest: "7.0.0" },
+      { area: "Studio", package: "eslint", current: "10.17.0", latest: "10.17.0" }
+    ]
   }
 ];
 
@@ -160,6 +176,18 @@ function assessPackages(report, now = Date.now()) {
 
     if (rule.runtimeMajor &&
         report.runtimeMajor !== rule.runtimeMajor) {
+      return result;
+    }
+
+    if (!(rule.requires || []).every(required =>
+      packages.some(p =>
+        p.area === required.area &&
+        p.package === required.package &&
+        p.current === required.current &&
+        p.latest === required.latest
+      ) &&
+      clearArea(required.area)
+    )) {
       return result;
     }
 

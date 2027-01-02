@@ -208,7 +208,10 @@ for (const [name, engine] of [
       const actions = buildActions(data).map(
         action => ({
           ...action,
-          status: "open"
+          status: "open",
+        first_seen: "2026-12-17T07:00:00Z",
+        assessment_started_at: "2026-12-17T07:00:00Z",
+        assessment_due_at: "2027-01-16T07:00:00Z"
         })
       );
 
@@ -343,7 +346,7 @@ for (const [name, engine] of [
 
           assert.match(
             await regular.locator("td").nth(3).textContent(),
-            /Binnen 30 dagen/
+            /(?:Beoordelen uiterlijk:|Termijn overschreden).*16 jan(?:uari)?\.? 2027/i
           );
 
           const buttons = await page.locator(

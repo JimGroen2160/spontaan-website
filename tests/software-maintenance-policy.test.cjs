@@ -210,3 +210,88 @@ test("Action keys are unique and conform to RPC contract", () => {
     );
   }
 });
+
+function januaryReport(time = Date.parse("2027-01-02T07:29:14Z")) {
+  const data = report(time);
+  data.packages = [
+    ["Website", "@types/node", "24.19.5", "26.6.12"],
+    ["Website", "dotenv", "18.0.10", "18.0.10"],
+    ["Studio", "sanity", "7.1.0", "7.1.0"],
+    ["Studio", "@sanity/vision", "7.1.0", "7.1.0"],
+    ["Studio", "@sanity/eslint-config-studio", "7.0.0", "7.0.0"],
+    ["Studio", "eslint", "10.17.0", "10.17.0"],
+    ["Studio", "typescript", "6.0.3", "7.1.2"],
+    ["Website", "lighthouse", "13.9.1", "13.9.1"]
+  ].map(([area, packageName, current, latest]) => ({
+    area, package: packageName, current, latest
+  }));
+  return data;
+}
+
+function januaryAssessment(data) {
+  const risk = assess(data, Date.parse(data.checkedAt));
+  return risk.assessments.find(item => item.package === "typescript");
+}
+
+test("Approved January TypeScript hold removes duplicate backlog actions", () => {
+  const data = januaryReport();
+  const item = januaryAssessment(data);
+  assert.equal(item.disposition, "compatible-hold");
+  assert.equal(item.recommended, "6.0.3");
+  assert.equal(item.reviewBefore, "2027-03-31");
+  assert.equal(item.backlog, false);
+  assert.equal(data.risk.availableMajorCount, 2);
+  assert.equal(data.risk.updateCount, 0);
+  assert.equal(data.risk.majorCount, 0);
+  assert.equal(data.risk.priority, "green");
+  assert.equal(buildActions(data).length, 0);
+});
+
+test("Changed TypeScript release reopens compatibility assessment", () => {
+  const data = januaryReport();
+  data.packages.find(p => p.package === "typescript").latest = "7.1.3";
+  assert.equal(januaryAssessment(data).backlog, true);
+});
+
+test("Changed linting dependency invalidates TypeScript hold", () => {
+  for (const name of ["sanity", "@sanity/eslint-config-studio", "eslint"]) {
+    const data = januaryReport();
+    data.packages.find(p => p.package === name).latest = "99.0.0";
+    assert.equal(januaryAssessment(data).backlog, true);
+  }
+});
+
+test("Missing linting dependency cannot authorize TypeScript hold", () => {
+  const data = januaryReport();
+  data.packages = data.packages.filter(p => p.package !== "eslint");
+  assert.equal(januaryAssessment(data).backlog, true);
+});
+
+test("TypeScript hold expires after the approved review date", () => {
+  const data = januaryReport(Date.parse("2027-04-01T00:00:00Z"));
+  assert.equal(januaryAssessment(data).backlog, true);
+});
+
+test("Security findings take precedence over TypeScript hold", () => {
+  const data = januaryReport();
+  data.audits[1].counts.total = 1;
+  data.audits[1].counts.high = 1;
+  assert.equal(januaryAssessment(data).backlog, true);
+  assert.equal(data.risk.priority, "red");
+});
+
+test("Incomplete or stale measurement does not authorize TypeScript hold", () => {
+  const data = januaryReport();
+  data.audits.pop();
+  assert.equal(januaryAssessment(data).backlog, true);
+  const stale = januaryReport();
+  const item = assess(stale, Date.parse(stale.checkedAt) + 37 * 3600000)
+    .assessments.find(p => p.package === "typescript");
+  assert.equal(item.backlog, true);
+});
+
+test("Changed runtime invalidates the January TypeScript hold", () => {
+  const data = januaryReport();
+  data.runtimeMajor = 26;
+  assert.equal(januaryAssessment(data).backlog, true);
+});

@@ -361,11 +361,71 @@
     );
   }
 
+  function formatAssessmentDeadline(action, now = Date.now()) {
+    const recommendation = action.recommendation || "";
+    const planned = recommendation.match(
+      /Herbeoordelen uiterlijk (\d{4}-\d{2}-\d{2})[.]/
+    );
+
+    if (action.priority === "unknown") {
+      return "Gegevens aanvullen; risicotermijn onbekend";
+    }
+
+    if (action.priority === "green") {
+      return "Regulier onderhoud";
+    }
+
+    let due = action.assessment_due_at;
+
+    if (action.priority === "yellow" && planned) {
+      const today = new Intl.DateTimeFormat("sv-SE", {
+        timeZone: "Europe/Amsterdam"
+      }).format(new Date(now));
+
+      return today > planned[1]
+        ? "Herbeoordelingstermijn overschreden"
+        : "";
+    }
+
+    if (action.status === "deferred" &&
+        action.review_after &&
+        action.priority !== "red") {
+      due = action.review_after;
+    }
+
+    const deadline = Date.parse(due || "");
+
+    if (!Number.isFinite(deadline)) {
+      return "Uiterste beoordelingsdatum onbekend";
+    }
+
+    const formatted = new Intl.DateTimeFormat("nl-NL", {
+      timeZone: "Europe/Amsterdam",
+      dateStyle: "medium",
+      timeStyle: "short"
+    }).format(new Date(deadline));
+
+    const remaining = deadline - now;
+
+    if (remaining <= 0) {
+      return "Termijn overschreden | Uiterlijk: " + formatted;
+    }
+
+    const hours = Math.ceil(remaining / 3600000);
+    const duration = hours >= 24
+      ? Math.ceil(hours / 24) + " dagen"
+      : hours + " uur";
+
+    return "Beoordelen uiterlijk: " + formatted +
+      " | Resterend: " + duration;
+  }
+
   const api = {
     labels,
     colors,
     dots,
     deadlines,
+    formatAssessmentDeadline,
     severityLevel,
     securityRows,
     riskRows

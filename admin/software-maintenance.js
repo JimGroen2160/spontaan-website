@@ -38,25 +38,10 @@
   }
 
   function recommendationWithDeadline(action) {
-    const recommendation = action.recommendation || "";
-    const deadline = view.deadlines[action.priority] || "";
-
-    const hasPlannedDate =
-      /Herbeoordelen uiterlijk [0-9]{4}-[0-9]{2}-[0-9]{2}[.]/.test(
-        recommendation
-      );
-
-    // Specific policy dates replace the generic medium
-    // priority deadline. Urgent and unknown risk deadlines
-    // must remain visible.
-
-    if (action.priority === "yellow" && hasPlannedDate) {
-      return recommendation;
-    }
-
-    return [recommendation, deadline]
-      .filter(Boolean)
-      .join(" | ");
+    return [
+      action.recommendation || "",
+      view.formatAssessmentDeadline(action)
+    ].filter(Boolean).join(" | ");
   }
 
   function openReview(action) {
