@@ -35,12 +35,137 @@
     return { code: "action", label: "Actie aanbevolen" };
   }
 
+  function qualityMeasurementState(measurement, now = new Date()) {
+    if (!measurement ||
+        typeof measurement.period !== "string" ||
+        !/^\d{4}-(0[1-9]|1[0-2])$/.test(measurement.period)) {
+      return "unknown";
+    }
+
+    const date = new Date(now);
+
+    if (!Number.isFinite(date.getTime())) {
+      return "unknown";
+    }
+
+    const periodStatus = calendarMonthStatus(
+      measurement.period, date
+    );
+
+    if (periodStatus === "unknown") {
+      return "unknown";
+    }
+
+    const complete = SCORE_METRICS.every(
+      metric => isValidScore(measurement[metric])
+    );
+
+    if (complete) {
+      return "available";
+    }
+
+    const someAvailable = SCORE_METRICS.some(
+      metric => isValidScore(measurement[metric])
+    );
+
+    if (someAvailable) {
+      return "incomplete";
+    }
+
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZone: "Europe/Amsterdam"
+    }).formatToParts(date);
+
+    const part = name =>
+      Number(parts.find(p => p.type === name).value);
+
+    const currentPeriod =
+      part("year") + "-" +
+      String(part("month")).padStart(2, "0");
+
+    if (measurement.period !== currentPeriod) {
+      return "missing";
+    }
+
+    const [year, month] =
+      measurement.period.split("-").map(Number);
+
+    const firstDay = new Date(Date.UTC(year, month - 1, 1));
+
+    let firstMonday =
+      1 + (8 - firstDay.getUTCDay()) % 7;
+
+    if (measurement.period === "2026-12") {
+      while (firstMonday < 8) firstMonday += 7;
+    }
+
+    const day = part("day");
+    const minutes = part("hour") * 60 + part("minute");
+
+    if (day < firstMonday ||
+        (day === firstMonday && minutes < 375)) {
+      return "scheduled";
+    }
+
+    return "missing";
+  }
+
   function getGeneralStatus(measurement) {
-    if (!measurement) return { code: "no-data", label: "Geen gegevens" };
-    const statuses = SCORE_METRICS.map((metric) => getStatus(measurement[metric]));
-    if (statuses.some((status) => status.code === "action")) return { code: "action", label: "Actie aanbevolen" };
-    if (statuses.some((status) => status.code === "attention" || status.code === "no-data")) return { code: "attention", label: "Aandacht" };
-    return { code: "good", label: "Goed" };
+    if (!measurement) {
+      return { code: "no-data", label: "Geen gegevens" };
+    }
+
+    const state = qualityMeasurementState(measurement);
+
+    if (state === "scheduled") {
+      return {
+        code: "no-data",
+        label: "Meting nog gepland"
+      };
+    }
+
+    const statuses = SCORE_METRICS.map(
+      metric => getStatus(measurement[metric])
+    );
+
+    if (statuses.some(status => status.code === "action")) {
+      return {
+        code: "action",
+        label: "Actie aanbevolen"
+      };
+    }
+
+    if (state === "missing" || state === "unknown") {
+      return {
+        code: "no-data",
+        label: "Meetgegevens ontbreken"
+      };
+    }
+
+    if (state === "incomplete") {
+      return {
+        code: "attention",
+        label: "Meting onvolledig"
+      };
+    }
+
+    if (statuses.some(status => status.code === "attention")) {
+      return {
+        code: "attention",
+        label: "Aandacht"
+      };
+    }
+
+    return {
+      code: "good",
+      label: "Goed"
+    };
   }
 
   function getGeneralExplanation(code) {
@@ -67,6 +192,67 @@
     const date = parsePeriod(period);
     date.setUTCMonth(date.getUTCMonth() - monthsBack);
     return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
+  }
+
+  function calendarMonthStatus(period, now = new Date()) {
+    if (typeof period !== "string" ||
+        !/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) {
+      return "unknown";
+    }
+
+    const date = new Date(now);
+
+    if (!Number.isFinite(date.getTime())) {
+      return "unknown";
+    }
+
+    const parts = new Intl.DateTimeFormat("nl-NL", {
+      year: "numeric",
+      month: "2-digit",
+      timeZone: "Europe/Amsterdam"
+    }).formatToParts(date);
+
+    const year = parts.find(p => p.type === "year").value;
+    const month = parts.find(p => p.type === "month").value;
+    const currentPeriod = year + "-" + month;
+
+    if (period < "2026-12" || period > currentPeriod) {
+      return "unknown";
+    }
+
+    if (period === "2026-12" || period === currentPeriod) {
+      return "partial";
+    }
+
+    return "closed";
+  }
+
+  function canCompareVisitors(current, previous, now = new Date()) {
+    return Boolean(
+      current &&
+      previous &&
+      calendarMonthStatus(current.period, now) === "closed" &&
+      calendarMonthStatus(previous.period, now) === "closed" &&
+      previous.period === previousPeriod(current.period) &&
+      Number.isSafeInteger(current.visitors) &&
+      current.visitors >= 0 &&
+      Number.isSafeInteger(previous.visitors) &&
+      previous.visitors >= 0
+    );
+  }
+
+  function visitorPeriodLabel(period) {
+    const status = calendarMonthStatus(period);
+
+    if (status === "partial") {
+      return " (onvolledige maand)";
+    }
+
+    if (status === "unknown") {
+      return " (periode onbekend)";
+    }
+
+    return "";
   }
 
   function findMeasurement(period) {
@@ -128,30 +314,39 @@
 
   function buildAttentionPoints(measurements, latestMeasurement) {
     const points = [];
-    SCORE_METRICS.forEach((metric) => {
+
+    SCORE_METRICS.forEach(metric => {
       const score = latestMeasurement?.[metric];
+
       if (isValidScore(score) && score < SCORE_TARGET) {
         points.push({
           metric,
           title: `${labels[metric]}: score ${score}. Dit ligt onder de streefwaarde van 90.`,
-          action: actions[metric],
+          action: actions[metric]
         });
       }
     });
 
-    const missing = measurements.find((measurement) =>
-      SCORE_METRICS.some((metric) => measurement[metric] === null || measurement[metric] === undefined)
-    );
-    if (missing) {
+    measurements.forEach(measurement => {
+      const state = qualityMeasurementState(measurement);
+
+      if (!["missing", "incomplete", "unknown"].includes(state)) {
+        return;
+      }
+
       const missingLabels = SCORE_METRICS
-        .filter((metric) => missing[metric] === null || missing[metric] === undefined)
-        .map((metric) => labels[metric]);
+        .filter(metric => !isValidScore(measurement[metric]))
+        .map(metric => labels[metric]);
+
+      if (!missingLabels.length) return;
+
       points.push({
         metric: "missing",
-        title: `${missingLabels.join(" en ")}: in ${formatPeriod(missing.period)} ontbreekt een meting.`,
-        action: "Controleer of de meting correct is uitgevoerd of opnieuw moet worden gestart.",
+        title: `${formatPeriod(measurement.period)}: ${missingLabels.join(", ")} ontbreken.`,
+        action: "Controleer de geplande meting en de uitvoeringsresultaten."
       });
-    }
+    });
+
     return points;
   }
 
@@ -178,21 +373,38 @@
         below.map(metric => labels[metric]).join(", ") + "." : "") +
       (missing ? " Ontbrekende indicatoren: " + missing + "." : "");
 
+    const qualityState = qualityMeasurementState(latestMeasurement);
+
+    if (qualityState === "scheduled") {
+      explanation.textContent =
+        "De eerste reguliere kwaliteitsmeting van deze maand moet nog plaatsvinden.";
+    } else if (qualityState === "missing") {
+      explanation.textContent =
+        "Er is nog geen kwaliteitsmeting beschikbaar voor deze periode. De meetplanning is verstreken; controleer de uitvoering.";
+    } else if (qualityState === "incomplete") {
+      explanation.textContent +=
+        " De kwaliteitsmeting is onvolledig.";
+    }
+
     const points = buildAttentionPoints(measurements, latestMeasurement);
     list.innerHTML = points.length
       ? points.map((point) => `<li data-attention-metric="${point.metric}"><strong>${point.title}</strong><span>${point.action}</span></li>`).join("")
-      : "<li><strong>Geen aandachtspunten.</strong><span>Alle beschikbare scores liggen op of boven de streefwaarde.</span></li>";
+      : (qualityState === "scheduled"
+        ? "<li><strong>Meting nog gepland.</strong><span>Er is nog geen actuele kwaliteitsbeoordeling mogelijk.</span></li>"
+        : qualityState === "available"
+          ? "<li><strong>Geen aandachtspunten.</strong><span>Alle beschikbare scores liggen op of boven de streefwaarde.</span></li>"
+          : "<li><strong>Onvoldoende meetgegevens.</strong><span>De kwaliteit kan nog niet volledig worden beoordeeld.</span></li>");
   }
 
   function comparisonText(metric, current, previous, previousYear) {
     const parts = [];
     if (isValidScore(current) && isValidScore(previous)) {
       const difference = current - previous;
-      parts.push(difference === 0 ? "Gelijk aan de vorige maand" : `${Math.abs(difference)} ${Math.abs(difference) === 1 ? "punt" : "punten"} ${difference > 0 ? "hoger" : "lager"} dan de vorige maand`);
+      parts.push(difference === 0 ? "Gelijk aan de laatste meting van de vorige maand" : `${Math.abs(difference)} ${Math.abs(difference) === 1 ? "punt" : "punten"} ${difference > 0 ? "hoger" : "lager"} dan de laatste meting van de vorige maand`);
     }
     if (isValidScore(current) && isValidScore(previousYear)) {
       const difference = current - previousYear;
-      parts.push(difference === 0 ? "Gelijk aan dezelfde maand vorig jaar" : `${Math.abs(difference)} ${Math.abs(difference) === 1 ? "punt" : "punten"} ${difference > 0 ? "hoger" : "lager"} dan dezelfde maand vorig jaar`);
+      parts.push(difference === 0 ? "Gelijk aan de laatste meting van dezelfde maand vorig jaar" : `${Math.abs(difference)} ${Math.abs(difference) === 1 ? "punt" : "punten"} ${difference > 0 ? "hoger" : "lager"} dan de laatste meting van dezelfde maand vorig jaar`);
     }
     return parts.length ? `${parts.join(". ")}.` : "Geen volledige vergelijking beschikbaar.";
   }
@@ -221,7 +433,7 @@
       : null;
 
     getElement("rapportage-bezoekers-kpi").textContent =
-      formatNumber(total);
+      formatNumber(total) + (measurements.some(m => calendarMonthStatus(m.period) !== "closed" || !Number.isSafeInteger(m.visitors)) ? " (beschikbare tellingen)" : "");
 
     const previous = findMeasurement(
       previousPeriod(latestMeasurement.period)
@@ -233,11 +445,8 @@
 
     delete comparison.dataset.direction;
 
-    if (!previous ||
-        !Number.isSafeInteger(previous.visitors) ||
-        !Number.isSafeInteger(latestMeasurement.visitors)) {
-      comparison.textContent =
-        "Geen volledige vergelijking beschikbaar.";
+    if (!canCompareVisitors(latestMeasurement, previous)) {
+      comparison.textContent = "Geen betrouwbare maandvergelijking: onvolledige periode of ontbrekende gegevens.";
       return;
     }
 
@@ -292,17 +501,15 @@
 
       const barHeight = (measurement.visitors / maxValue) * graphHeight;
       const y = padding.top + graphHeight - barHeight;
-      return `<g data-period="${measurement.period}"><text x="${x + barWidth / 2}" y="${Math.max(14, y - 7)}" text-anchor="middle" class="rapportage-grafiek-datalabel">${formatNumber(measurement.visitors)}</text><rect class="rapportage-bezoekers-balk" x="${x}" y="${y}" width="${barWidth}" height="${barHeight}" rx="4"><title>${formatPeriod(measurement.period)}: ${formatNumber(measurement.visitors)} bezoeken</title></rect><text x="${x + barWidth / 2}" y="${height - 20}" text-anchor="middle" class="rapportage-grafiek-aslabel">${shortPeriod(measurement.period)}</text></g>`;
+      return `<g data-period="${measurement.period}"><text x="${x + barWidth / 2}" y="${Math.max(14, y - 7)}" text-anchor="middle" class="rapportage-grafiek-datalabel">${formatNumber(measurement.visitors)}</text><rect class="rapportage-bezoekers-balk" x="${x}" y="${y}" width="${barWidth}" height="${barHeight}" rx="4"><title>${formatPeriod(measurement.period)}${visitorPeriodLabel(measurement.period)}: ${formatNumber(measurement.visitors)} bezoeken</title></rect><text x="${x + barWidth / 2}" y="${height - 20}" text-anchor="middle" class="rapportage-grafiek-aslabel">${shortPeriod(measurement.period)}</text></g>`;
     }).join("");
 
     container.setAttribute("aria-label", `Staafgrafiek met paginabezoeken over ${measurements.length} perioden`);
     container.innerHTML = `<svg viewBox="0 0 ${width} ${height}" aria-hidden="true" focusable="false">${grid}${bars}</svg>`;
 
     const previous = findMeasurement(previousPeriod(latestMeasurement.period));
-    if (!previous ||
-        !Number.isSafeInteger(previous.visitors) ||
-        !Number.isSafeInteger(latestMeasurement.visitors)) {
-      conclusion.textContent = "Geen volledige vergelijking beschikbaar.";
+    if (!canCompareVisitors(latestMeasurement, previous)) {
+      conclusion.textContent = "Geen betrouwbare maandvergelijking: onvolledige periode of ontbrekende gegevens.";
     } else {
       const difference = latestMeasurement.visitors - previous.visitors;
       conclusion.textContent = difference === 0 ? "Het aantal paginabezoeken is gelijk aan de vorige maand." : `Het aantal paginabezoeken is ${difference > 0 ? "gestegen" : "gedaald"} met ${formatNumber(Math.abs(difference))} ten opzichte van de vorige maand.`;
@@ -332,6 +539,11 @@
 
       const description = labels[metric] + ": " + score +
         "/100 (" + formatPeriod(current.period) + "), " + status + ".";
+
+      if (current.period !== latest(measurements)?.period) {
+        return description +
+          " Historische meting; actuele kwaliteit onbekend.";
+      }
 
       if (valid.length < 2) {
         return description + " Nog onvoldoende gegevens voor een trend.";
@@ -424,7 +636,7 @@
     tbody.innerHTML = [...measurements].reverse().map((measurement) => {
       const status = getGeneralStatus(measurement);
       const value = (score) => isValidScore(score) ? score : "–";
-      return `<tr data-period="${measurement.period}"><th scope="row">${formatPeriod(measurement.period)}</th><td>${formatNumber(measurement.visitors)}</td><td>${value(measurement.performance)}</td><td>${value(measurement.accessibility)}</td><td>${value(measurement.bestPractices)}</td><td>${value(measurement.seo)}</td><td><span class="rapportage-historiestatus" data-status="${status.code}">${status.label}</span></td></tr>`;
+      return `<tr data-period="${measurement.period}"><th scope="row">${formatPeriod(measurement.period)}${visitorPeriodLabel(measurement.period)}</th><td>${formatNumber(measurement.visitors)}</td><td>${value(measurement.performance)}</td><td>${value(measurement.accessibility)}</td><td>${value(measurement.bestPractices)}</td><td>${value(measurement.seo)}</td><td><span class="rapportage-historiestatus" data-status="${status.code}">${status.label}</span></td></tr>`;
     }).join("");
   }
 
@@ -525,5 +737,5 @@
     }
   }
 
-  window.rapportage = { init, getStatus, validateData };
+  window.rapportage = { init, getStatus, validateData, calendarMonthStatus, canCompareVisitors, qualityMeasurementState, getGeneralStatus, buildAttentionPoints };
 })();

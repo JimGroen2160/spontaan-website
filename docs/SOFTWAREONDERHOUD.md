@@ -283,3 +283,116 @@ server-side autorisatie en de maximale termijn van 90 dagen.
   live CMS-regressie, CI en productieacceptatie nog vereist.
 - Geen automatische merge, databasewijzigingen of productievrijgave.
 - Onderhoudsacties op de live rapportage pas sluiten na geverifieerde vrijgave.
+
+## Onderhoudsbesluit 2 januari 2027 - TypeScript
+
+- Basis gecontroleerd: GitHub main `f1e5d01bd0916f6c3c05c4748d55ed34dbdf1584`.
+- TypeScript 6.0.3 bewust behouden bij beschikbare versie 7.1.2.
+- Reden: de al uitgevoerde proef van 1 januari faalde in ESLint-tooling.
+  De actuele lockfile bevat typescript-eslint 8.79.0, waarvan de
+  reguliere TypeScript-peer range >=4.8.4 en <6.1.0 is.
+- Herbeoordeling uiterlijk 31 maart 2027, of eerder bij gewijzigde
+  versie-informatie, runtime, relevante gemeten toolingversies,
+  beveiligingsbevindingen of ontbrekende/verouderde metingen.
+- De regel is gebonden aan de beoordeelde Node.js 24-runtime en de
+  gemeten versies van Sanity, de Studio ESLint-configuratie en ESLint.
+  Dagelijkse beveiligingscontrole blijft ongewijzigd.
+- Een wijziging in transitieve tooling zonder wijziging van de gemeten
+  directe versies is niet afzonderlijk detecteerbaar via deze regel;
+  beoordeel de lockfile bij nieuwe dependencywijzigingen.
+- Bestaand bewijs: productie-CI 53201577538 en onderhoudsworkflow
+  53266314086 geslaagd. Het nieuwe onderhoudsbesluit is pas actief
+  op productie na afzonderlijke vrijgave en een volledige vervolgmeting.
+- Geen wijziging aan package.json, lockfiles, database of autorisaties.
+- Bron: https://typescript-eslint.com/users/dependency-versions/
+
+## Concrete onderhoudstermijnen - 2 januari 2027
+
+Status: lokale kandidaatimplementatie; nog niet vrijgegeven.
+
+### Beoordelingstermijnen
+
+| Prioriteit | Beoordelingstermijn |
+|---|---|
+| Groen | Regulier onderhoud |
+| Geel | 30 dagen (720 uur) |
+| Oranje | 7 dagen (168 uur) |
+| Rood | 24 uur |
+| Onbekend | Gegevens aanvullen |
+
+De beoordelingstermijn is geen automatische opdracht
+om software te installeren of te upgraden.
+
+De gebruikersinterface toont de concrete uiterste
+beoordelingsdatum en de resterende termijn.
+Een verstreken termijn wordt expliciet weergegeven.
+
+Datums worden weergegeven in de tijdzone Europe/Amsterdam.
+
+### Behoud van beoordelingstermijnen
+
+De kandidaatimplementatie hanteert de volgende regels:
+
+- Een nieuwe actie krijgt een termijn vanaf de eerste signalering.
+- Herhaalde metingen verlengen de termijn niet.
+- Een gewijzigde pakketversie verlengt de termijn niet automatisch.
+- Een gewijzigde prioriteit kan de bestaande termijn verkorten.
+- Een opgelost en later teruggekeerd risico krijgt een nieuwe termijn.
+- Historische termijnen worden gereconstrueerd uit de actiehistorie.
+- Bij ontbrekende historie geldt een conservatieve terugval.
+- Goedgekeurd uitstel gebruikt het bestaande review_after-veld.
+- Kritieke en onbekende risico's mogen niet worden onderdrukt.
+- Ontbrekende deadlines worden niet als bekende datum gepresenteerd.
+
+### Specifieke onderhoudsbesluiten
+
+Een specifieke beleidsdatum vervangt bij geel de
+generieke beoordelingstermijn.
+
+De bestaande beleidsbesluiten blijven van toepassing:
+
+- dotenv: herbeoordeling uiterlijk 31 januari 2027.
+- Sanity Studio en Vision: gezamenlijk uiterlijk 31 januari 2027.
+- TypeScript: herbeoordeling uiterlijk 31 maart 2027.
+
+Gewijzigde omstandigheden kunnen een eerdere beoordeling
+noodzakelijk maken. Beveiligingsrisico's behouden voorrang.
+
+### Databasewijziging
+
+Kandidaatmigratie:
+
+supabase/migrations/20270102090000_maintenance_deadlines.sql
+
+Nieuwe velden:
+
+- assessment_started_at
+- assessment_due_at
+
+De bestaande autorisatievoorzieningen blijven behouden.
+Er wordt geen aanvullende infrastructuur geïntroduceerd.
+
+### Verificatie en vrijgave
+
+Lokaal uitgevoerd op 2 januari 2027:
+
+- Regressietests: 73/73 geslaagd.
+- Encodingtests: 3/3 geslaagd.
+- Git diff-controle: geslaagd.
+
+Nog verplicht voor integrale vrijgave:
+
+- Transactionele PostgreSQL-validatie.
+- Historische reconstructie en ontbrekende historie verifiëren.
+- Behoud van deadlines bij herhaalde metingen verifiëren.
+- Heropening, gewijzigde prioriteit en uitstel verifiëren.
+- Autorisatieregressie tegen de gewijzigde database.
+- Browserfixtures aanpassen aan de concrete deadlines.
+- Browseracceptatie en integrale regressie.
+- Gecontroleerde deployment en productiesmoketest.
+
+De lokale Node-tests vormen geen bewijs van een
+succesvol uitgevoerde PostgreSQL-migratie.
+
+De migratie is nog niet uitgevoerd.
+Er is geen productievrijgave verleend.

@@ -10,6 +10,14 @@ const source = fs.readFileSync(
 );
 
 function load() {
+  class FixedDate extends Date {
+    constructor(...args) {
+      super(...(args.length ? args : ["2027-04-02T10:00:00Z"]));
+    }
+    static now() {
+      return Date.parse("2027-04-02T10:00:00Z");
+    }
+  }
   const elements = new Map();
 
   const context = vm.createContext({
@@ -29,11 +37,15 @@ function load() {
     },
     console,
     Intl,
-    Date
+    Date: FixedDate
   });
 
-  const anchor =
-    "  window.rapportage = { init, getStatus, validateData };";
+  const exports = source.match(
+    /window\.rapportage\s*=\s*\{[^}]*\};/g
+  );
+
+  assert.equal(exports?.length, 1);
+  const anchor = exports[0];
 
   assert.ok(source.includes(anchor));
 
@@ -115,7 +127,7 @@ test("KPI toont geen fictieve nul bij ontbrekende gegevens", () => {
 
   assert.equal(
     elements.get("rapportage-bezoekers-kpi").textContent,
-    "–"
+    "\u2013 (beschikbare tellingen)"
   );
 });
 
@@ -133,7 +145,7 @@ test("KPI telt uitsluitend werkelijke metingen op", () => {
 
   assert.equal(
     elements.get("rapportage-bezoekers-kpi").textContent,
-    "50"
+    "50 (beschikbare tellingen)"
   );
 });
 
@@ -150,7 +162,7 @@ test("Geen vergelijking wanneer vorige meting ontbreekt", () => {
 
   assert.match(
     elements.get("rapportage-bezoekers-kpi-vergelijking").textContent,
-    /Geen volledige vergelijking/
+    /Geen betrouwbare maandvergelijking: onvolledige periode of ontbrekende gegevens/
   );
 });
 
@@ -158,8 +170,8 @@ test("Geen misleidend percentage bij stijging vanaf nul", () => {
   const { api, elements } = load();
 
   const rows = [
-    measurement("2026-12", 0),
-    measurement("2027-01", 25)
+    measurement("2027-01", 0),
+    measurement("2027-02", 25)
   ];
 
   api.setData({ measurements: rows });

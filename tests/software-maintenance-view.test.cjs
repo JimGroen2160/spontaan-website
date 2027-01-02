@@ -174,3 +174,66 @@ test("Ontbrekende beoordeling wordt zichtbaar gemaakt", () => {
     "unknown"
   );
 });
+
+
+test("Concrete onderhoudsdeadline blijft gelijk", () => {
+  const view = require("../admin/software-maintenance-view.js");
+  const assert = require("node:assert/strict");
+
+  const action = {
+    priority: "orange",
+    assessment_due_at: "2027-01-09T07:00:00Z"
+  };
+
+  const first = view.formatAssessmentDeadline(
+    action, Date.parse("2027-01-02T07:00:00Z")
+  );
+
+  const second = view.formatAssessmentDeadline(
+    action, Date.parse("2027-01-03T07:00:00Z")
+  );
+
+  assert.match(first, /7 dagen/);
+  assert.match(second, /6 dagen/);
+  assert.equal(first.split(" | ")[0], second.split(" | ")[0]);
+});
+
+test("Verlopen onderhoudsdeadline is zichtbaar", () => {
+  const view = require("../admin/software-maintenance-view.js");
+  const assert = require("node:assert/strict");
+
+  assert.match(view.formatAssessmentDeadline({
+    priority: "orange",
+    assessment_due_at: "2027-01-09T07:00:00Z"
+  }, Date.parse("2027-01-10T07:00:00Z")), /overschreden/);
+});
+
+test("Ontbrekende deadline wordt niet verzonnen", () => {
+  const view = require("../admin/software-maintenance-view.js");
+  const assert = require("node:assert/strict");
+
+  assert.match(
+    view.formatAssessmentDeadline({ priority: "red" }),
+    /onbekend/
+  );
+});
+
+test("Specifieke TypeScript-beleidsdatum blijft behouden", () => {
+  const view = require("../admin/software-maintenance-view.js");
+  const assert = require("node:assert/strict");
+
+  assert.equal(view.formatAssessmentDeadline({
+    priority: "yellow",
+    recommendation: "Herbeoordelen uiterlijk 2027-03-31."
+  }, Date.parse("2027-01-02T07:00:00Z")), "");
+});
+
+test("Onbekend risico krijgt geen verzonnen termijn", () => {
+  const view = require("../admin/software-maintenance-view.js");
+  const assert = require("node:assert/strict");
+
+  assert.match(
+    view.formatAssessmentDeadline({ priority: "unknown" }),
+    /Gegevens aanvullen/
+  );
+});
